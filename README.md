@@ -1,6 +1,6 @@
 # Quote Studio · 货代代理报价工具
 
-按 [产品设计](PRODUCT_DESIGN.md) 与 [技术方案](docs/TECHNICAL_DESIGN.md) 实现的单机桌面应用。报价及费用保存在本机 SQLite 数据库；创建和编辑时按每份报价保存的 USD/CAD 汇率计算预计利润。
+当前仓库包含此前实现的单机桌面应用；下一版改为本机网页应用，见 [网页技术方案](docs/TECHNICAL_DESIGN.md)。产品需求见 [产品设计](PRODUCT_DESIGN.md)。以下运行说明适用于现有桌面版。
 
 ## 运行
 
