@@ -1,32 +1,41 @@
-# 货代报价 Demo
+# Quote Studio · 货代代理报价工具
 
-这是仅面向代理的纯前端演示版，使用模拟报价和固定演示汇率。新报价默认 USD，可选 CAD；数据保存在当前浏览器的 `localStorage`，不连接后端或实时汇率服务。
-
-产品方向与功能树见 [产品设计概要](PRODUCT_DESIGN.md)。
-
-正式版的选型与实现边界见 [技术方案](docs/TECHNICAL_DESIGN.md)。
+按 [产品设计](PRODUCT_DESIGN.md) 与 [技术方案](docs/TECHNICAL_DESIGN.md) 实现的单机桌面应用。报价及费用保存在本机 SQLite 数据库；创建和编辑时按每份报价保存的 USD/CAD 汇率计算预计利润。
 
 ## 运行
 
-在此目录运行：
+需要 Node.js 24、pnpm 11 和 macOS。首次安装依赖后：
 
 ```sh
-python3 -m http.server 8000
+pnpm install
+pnpm build
+pnpm desktop
 ```
 
-然后打开 `http://localhost:8000/`。建议通过本地服务器访问，以确保 ES 模块和浏览器存储正常工作。
-
-## 操作
-
-- 在“报价记录”查看、搜索现有演示报价，或点击“新建报价”。
-- 添加成本与售价项目并保存；详情页可再次编辑。报价编号在创建时生成，修改后不变。
-- 成本与售价并排录入，方便逐项比较。已有演示报价若使用其他币种，会保留其原金额并在编辑时提示。
-- 在详情页标记“已成交”或“未成交”，也可清除标记；列表可按成交结果筛选。新报价默认为“待标记”。
-- 在详情页点击“导出 PDF”，然后在浏览器打印窗口选择“存储为 PDF”。这是包含成本与利润的**内部存档版**。
-- “重置演示数据”可恢复初始样例，但会清除本浏览器中新增的演示报价。
-
-## 测试
+制作安装包：
 
 ```sh
-node --test tests/*.test.mjs
+pnpm make
 ```
+
+应用包和安装包在 `out/`。开发界面可先运行 `pnpm dev`，再在另一终端运行 `VITE_DEV_SERVER_URL=http://localhost:5173 pnpm desktop`。
+
+## 功能
+
+- 新建、编辑、检索报价；编号在创建时生成，重复编号自动加序号，编辑后保持不变。
+- 成本及售价并排录入；USD/CAD 十进制换算，逐份显示预计利润和利润率。
+- 从加拿大央行 Valet 获取最新可用汇率，失败时可手动填写。历史报价保留汇率、日期及来源。
+- 标记成交结果；导出含成本和利润的内部 PDF。
+- 导出或导入完整 JSON 备份；恢复前另存当前数据库的安全备份。
+
+数据库位于系统的应用数据目录。旧浏览器 Demo 仍可按 `python3 -m http.server 8000` 打开；其中的 `localStorage` 数据不会自动导入正式版。
+
+## 验证
+
+```sh
+pnpm test
+pnpm typecheck
+pnpm build
+```
+
+参考：[加拿大央行 Valet API](https://www.bankofcanada.ca/valet/docs/)。
