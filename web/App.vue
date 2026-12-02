@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, toRaw } from 'vue';
 import { totals, localDate } from '../src/domain.mjs';
+import { api } from './api';
 
 type Line = { id: string; category: string; currency: string; amount: string };
 type Quote = { id?: string; code?: string; name: string; quoteDate: string; mode: string; origin: string; destination: string; validUntil: string; notes: string; currency: string; outcome: string | null; rate: { usdCad: string; date: string; source: string }; costs: Line[]; prices: Line[] };
@@ -9,6 +10,7 @@ const blank = (): Quote => ({ name: '', quoteDate: localDate(), mode: '海运', 
 const quotes = ref<Quote[]>([]), draft = ref<Quote>(blank()), view = ref<'list' | 'form' | 'detail'>('list');
 const selectedId = ref(''), search = ref(''), modeFilter = ref(''), outcomeFilter = ref('');
 const error = ref(''), notice = ref(''), rateLoading = ref(false);
+const backupInput = ref<HTMLInputElement | null>(null);
 const selected = computed(() => quotes.value.find(q => q.id === selectedId.value));
 const filtered = computed(() => quotes.value.filter(q => {
   const needle = search.value.trim().toLocaleLowerCase();
@@ -21,20 +23,21 @@ const money = (value: string | number, currency: string) => new Intl.NumberForma
 const status = (value: string | null) => value === 'won' ? '已成交' : value === 'lost' ? '未成交' : '待标记';
 const statusClass = (value: string | null) => value === 'won' ? 'won' : value === 'lost' ? 'lost' : 'pending';
 function clearMessage() { error.value = ''; notice.value = ''; }
-async function refresh() { quotes.value = await window.freight.list(); }
-async function rate() { rateLoading.value = true; clearMessage(); try { draft.value.rate = await window.freight.fetchRate(); notice.value = '已取得加拿大央行最新可用汇率'; } catch { notice.value = '无法获取实时汇率，请手动填写 USD/CAD 汇率和日期'; draft.value.rate.source = '手动'; } finally { rateLoading.value = false; } }
+async function refresh() { quotes.value = await api.list(); }
+async function rate() { rateLoading.value = true; clearMessage(); try { draft.value.rate = await api.fetchRate(); notice.value = '已取得加拿大央行最新可用汇率'; } catch { notice.value = '无法获取实时汇率，请手动填写 USD/CAD 汇率和日期'; draft.value.rate.source = '手动'; } finally { rateLoading.value = false; } }
 function newQuote() { clearMessage(); draft.value = blank(); view.value = 'form'; void rate(); }
-function editQuote(q: Quote) { clearMessage(); draft.value = structuredClone(q); view.value = 'form'; }
+function editQuote(q: Quote) { clearMessage(); draft.value = structuredClone(toRaw(q)); view.value = 'form'; }
 function detail(q: Quote) { clearMessage(); selectedId.value = q.id || ''; view.value = 'detail'; }
 function list() { clearMessage(); view.value = 'list'; }
 function currencyChanged() { for (const item of draft.value.prices) item.currency = draft.value.currency; }
 function addLine(side: 'costs' | 'prices') { draft.value[side].push(line(side === 'prices' ? draft.value.currency : 'USD')); }
 function removeLine(side: 'costs' | 'prices', index: number) { if (draft.value[side].length > 1) draft.value[side].splice(index, 1); }
-async function save() { clearMessage(); try { const saved = await window.freight.save(draft.value); await refresh(); detail(saved); notice.value = '报价已保存'; } catch (e: any) { error.value = e.message || '保存失败'; } }
-async function setOutcome(value: string | null) { if (!selected.value?.id) return; clearMessage(); try { await window.freight.outcome(selected.value.id, value); await refresh(); } catch (e: any) { error.value = e.message; } }
-async function exportPdf() { if (!selected.value?.id) return; clearMessage(); try { const path = await window.freight.exportPdf(selected.value.id); if (path) notice.value = `PDF 已保存：${path}`; } catch (e: any) { error.value = e.message; } }
-async function exportBackup() { clearMessage(); try { const path = await window.freight.exportBackup(); if (path) notice.value = `备份已保存：${path}`; } catch (e: any) { error.value = e.message; } }
-async function restoreBackup() { clearMessage(); if (!confirm('导入备份将替换当前全部报价。应用会先保存当前数据库的安全备份。继续吗？')) return; try { const result = await window.freight.restoreBackup(); if (result) { await refresh(); view.value = 'list'; notice.value = `已恢复 ${result.count} 份报价；原数据库备份：${result.safetyBackup}`; } } catch (e: any) { error.value = e.message; } }
+async function save() { clearMessage(); try { const saved = await api.save(draft.value); await refresh(); detail(saved); notice.value = '报价已保存'; } catch (e: any) { error.value = e.message || '保存失败'; } }
+async function setOutcome(value: string | null) { if (!selected.value?.id) return; clearMessage(); try { await api.outcome(selected.value.id, value); await refresh(); } catch (e: any) { error.value = e.message; } }
+function exportPdf() { if (!selected.value?.id) return; document.title = selected.value.code || '内部报价存档'; window.print(); }
+async function exportBackup() { clearMessage(); try { await api.exportBackup(); notice.value = '备份已下载'; } catch (e: any) { error.value = e.message; } }
+function restoreBackup() { backupInput.value?.click(); }
+async function importBackup(event: Event) { const input = event.target as HTMLInputElement; const file = input.files?.[0]; input.value = ''; if (!file) return; clearMessage(); if (!confirm('导入备份将替换当前全部报价。服务会先保存当前数据库的安全备份。继续吗？')) return; try { const result = await api.restoreBackup(file); await refresh(); view.value = 'list'; notice.value = `已恢复 ${result.count} 份报价；原数据库备份：${result.safetyBackup}`; } catch (e: any) { error.value = e.message; } }
 onMounted(async () => { try { await refresh(); } catch (e: any) { error.value = e.message; } });
 </script>
 
@@ -43,7 +46,7 @@ onMounted(async () => { try { await refresh(); } catch (e: any) { error.value = 
   <main class="workspace"><div class="topbar no-print"><div class="breadcrumb">工作台 <span>›</span> {{ view==='list' ? '报价记录' : view==='form' ? '编辑报价' : '报价详情' }}</div><div class="today">{{ localDate() }}</div></div>
     <div class="page"><div v-if="error" class="feedback error no-print" role="alert">{{ error }}</div><div v-if="notice" class="feedback no-print" role="status">{{ notice }}</div>
       <template v-if="view==='list'"><div class="page-heading"><div><div class="eyebrow">QUOTE MANAGEMENT</div><h1>报价记录</h1><p>记录给海外代理的报价与成交结果</p></div><button class="button primary" @click="newQuote">＋ 新建报价</button></div>
-        <section class="panel"><div class="panel-head"><div><h2>全部报价</h2><p>共 {{ filtered.length }} 份记录</p></div><div class="heading-actions"><button class="button subtle small" @click="exportBackup">导出备份</button><button class="button subtle small" @click="restoreBackup">导入备份</button></div></div>
+        <section class="panel"><div class="panel-head"><div><h2>全部报价</h2><p>共 {{ filtered.length }} 份记录</p></div><div class="heading-actions"><button class="button subtle small" @click="exportBackup">导出备份</button><button class="button subtle small" @click="restoreBackup">导入备份</button><input ref="backupInput" class="visually-hidden" type="file" accept=".json,application/json" @change="importBackup"></div></div>
           <div class="filters"><label class="search-box"><span>⌕</span><input v-model="search" placeholder="搜索代理、编号或路线"></label><label class="select-wrap filter-select"><select v-model="modeFilter"><option value="">全部运输方式</option><option>海运</option><option>空运</option><option>陆运</option></select></label><label class="select-wrap filter-select"><select v-model="outcomeFilter"><option value="">全部成交结果</option><option value="pending">待标记</option><option value="won">已成交</option><option value="lost">未成交</option></select></label></div>
           <div class="table-scroll"><table><thead><tr><th>报价编号</th><th>代理</th><th>路线</th><th>运输方式</th><th>报价日期</th><th>成交结果</th><th></th></tr></thead><tbody><tr v-for="q in filtered" :key="q.id"><td><button class="record-link" @click="detail(q)">{{ q.code }}</button></td><td>{{ q.name }}</td><td>{{ q.origin }} → {{ q.destination }}</td><td>{{ q.mode }}</td><td>{{ q.quoteDate }}</td><td><span class="outcome-tag" :class="statusClass(q.outcome)">{{ status(q.outcome) }}</span></td><td><button class="row-open" @click="detail(q)">›</button></td></tr><tr v-if="!filtered.length"><td colspan="7" class="empty">暂无符合条件的报价</td></tr></tbody></table></div></section></template>
       <template v-else-if="view==='form'"><button class="back-button no-print" @click="draft.id && selected ? detail(selected) : list()">← 返回</button><div class="page-heading form-heading"><div><div class="eyebrow">QUOTE EDITOR</div><h1>{{ draft.id ? '编辑报价' : '新建报价' }}</h1><p>并排填写成本和报出价格，实时查看预计利润</p></div></div>

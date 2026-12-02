@@ -81,7 +81,7 @@ export class QuoteStore {
 
   exportBackup() { return { format: 'freight-quotes-backup', version: SCHEMA_VERSION, exportedAt: new Date().toISOString(), quotes: this.list() }; }
 
-  restoreBackup(data) {
+  validateBackup(data) {
     if (!data || data.format !== 'freight-quotes-backup' || data.version !== SCHEMA_VERSION || !Array.isArray(data.quotes)) throw new Error('备份格式或版本不受支持');
     const codes = new Set(), ids = new Set();
     for (const q of data.quotes) {
@@ -90,6 +90,10 @@ export class QuoteStore {
       ids.add(q.id); codes.add(q.code);
       totals(q);
     }
+  }
+
+  restoreBackup(data) {
+    this.validateBackup(data);
     this.db.transaction(() => {
       this.db.prepare('DELETE FROM quotes').run();
       for (const q of data.quotes) {

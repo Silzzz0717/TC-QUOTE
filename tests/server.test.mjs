@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServer } from '../server/app.mjs';
+
+const host = { host: '127.0.0.1:8787', origin: 'http://127.0.0.1:8787' };
+const quote = { name: 'Test Agent', quoteDate: '2026-12-01', mode: '海运', origin: 'YVR', destination: 'LAX', validUntil: '', notes: '', currency: 'USD', outcome: null,
+  rate: { usdCad: '1.38', date: '2026-12-01', source: '手动' },
+  costs: [{ category: '运费', currency: 'CAD', amount: '138.00' }], prices: [{ category: '运费', currency: 'USD', amount: '200.00' }] };
+
+test('本机网页 API 保存、重启、筛选数据源及备份恢复', async () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'quote-web-'));
+  const options = { dataDir, distDir: join(process.cwd(), 'dist/web'), rateFetcher: async () => ({ usdCad: '1.40', date: '2026-12-01', source: 'Valet' }) };
+  let app;
+  const call = (method, url, payload, headers = host) => app.inject({ method, url, headers, payload });
+  try {
+    app = await createServer(options);
+    assert.equal((await call('GET', '/')).statusCode, 200);
+    assert.match((await call('GET', '/')).body, /Quote Studio/);
+    assert.equal((await call('GET', '/api/rate')).json().usdCad, '1.40');
+    assert.equal((await call('POST', '/api/quotes', { ...quote, name: '' })).statusCode, 400);
+    const saved = (await call('POST', '/api/quotes', quote)).json();
+    assert.equal(saved.code, '20261201_Test Agent_YVR_LAX');
+    assert.equal((await call('POST', '/api/quotes', quote)).json().code, `${saved.code}_02`);
+    assert.equal((await call('PATCH', `/api/quotes/${saved.id}/outcome`, {})).statusCode, 400);
+    assert.equal((await call('PATCH', `/api/quotes/${saved.id}/outcome`, { outcome: 'won' })).json().outcome, 'won');
+    assert.equal((await call('POST', '/api/quotes', { ...saved, name: 'Renamed' })).json().code, saved.code);
+    assert.equal((await call('GET', '/api/quotes', undefined, { host: 'evil.example' })).statusCode, 403);
+    assert.equal((await call('POST', '/api/quotes', quote, { ...host, origin: 'http://evil.example' })).statusCode, 403);
+    const backup = (await call('GET', '/api/backup')).json();
+    assert.equal(backup.quotes.length, 2);
+    assert.equal((await call('POST', '/api/backup/restore', { ...backup, version: 999 })).statusCode, 400);
+    assert.equal((await call('POST', '/api/backup/restore', backup)).json().count, 2);
+    await app.close();
+    app = await createServer(options);
+    const restored = (await call('GET', '/api/quotes')).json();
+    assert.equal(restored.length, 2);
+    assert.equal(restored.find(q => q.id === saved.id).name, 'Renamed');
+    assert.equal(restored.find(q => q.id === saved.id).rate.usdCad, '1.38');
+  } finally { await app?.close(); rmSync(dataDir, { recursive: true, force: true }); }
+});

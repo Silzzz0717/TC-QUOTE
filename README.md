@@ -1,34 +1,23 @@
-# Quote Studio · 货代代理报价工具
+# Quote Studio · 本机网页报价工具
 
-当前仓库包含此前实现的单机桌面应用；下一版改为本机网页应用，见 [网页技术方案](docs/TECHNICAL_DESIGN.md)。产品需求见 [产品设计](PRODUCT_DESIGN.md)。以下运行说明适用于现有桌面版。
+面向单机单人的货代代理报价工具。产品规则见 [产品设计](PRODUCT_DESIGN.md)，实现方案见 [技术方案](docs/TECHNICAL_DESIGN.md)。报价保存在本机 SQLite 数据库，网页只通过 `127.0.0.1` 访问本机服务。
 
-## 运行
+## 使用
 
-需要 Node.js 24、pnpm 11 和 macOS。首次安装依赖后：
+需要 Node.js 24 和 pnpm 11。首次运行先安装依赖，然后启动：
 
 ```sh
 pnpm install
-pnpm build
-pnpm desktop
+pnpm start
 ```
 
-制作安装包：
+在浏览器打开 **http://127.0.0.1:8787**。`pnpm start` 会构建网页并启动服务；保持终端窗口开启，按 `Ctrl+C` 停止。重新启动后，报价仍在本机数据库中。开发时可分别运行 `pnpm server` 和 `pnpm dev`，后者提供 Vite 热更新。
 
-```sh
-pnpm make
-```
+## 数据与备份
 
-应用包和安装包在 `out/`。开发界面可先运行 `pnpm dev`，再在另一终端运行 `VITE_DEV_SERVER_URL=http://localhost:5173 pnpm desktop`。
+macOS 数据库位于 `~/Library/Application Support/Quote Studio Web/quotes.sqlite`；其他系统使用相应的应用数据目录。首次使用时列表为空，不会自动导入旧 Demo 的模拟数据。旧桌面版导出的 JSON 备份可通过“导入备份”恢复；导入前服务会另存当前数据库副本。建议定期点击“导出备份”，将 JSON 文件保存在其他位置。
 
-## 功能
-
-- 新建、编辑、检索报价；编号在创建时生成，重复编号自动加序号，编辑后保持不变。
-- 成本及售价并排录入；USD/CAD 十进制换算，逐份显示预计利润和利润率。
-- 从加拿大央行 Valet 获取最新可用汇率，失败时可手动填写。历史报价保留汇率、日期及来源。
-- 标记成交结果；导出含成本和利润的内部 PDF。
-- 导出或导入完整 JSON 备份；恢复前另存当前数据库的安全备份。
-
-数据库位于系统的应用数据目录。旧浏览器 Demo 仍可按 `python3 -m http.server 8000` 打开；其中的 `localStorage` 数据不会自动导入正式版。
+新建报价时自动尝试获取加拿大央行汇率，失败后可手动填写。详情页的“导出 PDF”打开浏览器打印窗口，请选择“保存为 PDF”；文档包含成本、售价、汇率及预计利润，仅供内部存档。
 
 ## 验证
 
@@ -37,5 +26,3 @@ pnpm test
 pnpm typecheck
 pnpm build
 ```
-
-参考：[加拿大央行 Valet API](https://www.bankofcanada.ca/valet/docs/)。
