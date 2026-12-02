@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { convert, makeQuoteCode, normalizeCodePart, quoteTotals, todayVancouver } from '../model.mjs';
+import { convert, makeQuoteCode, normalizeCodePart, outcomeLabel, quoteTotals, timeVancouver, todayVancouver } from '../model.mjs';
 
 test('编号包含创建日期、名称和路线，重复时添加序号', () => {
   const fields = { name: ' Sea   Express ', origin: 'yvr', destination: 'gru' };
@@ -35,4 +35,11 @@ test('售价为零时不计算利润率；缺少汇率会报错', () => {
 
 test('编号日期使用温哥华当地日期', () => {
   assert.equal(todayVancouver(new Date('2026-12-02T06:30:00Z')), '2026-12-01');
+});
+
+test('顶栏显示温哥华 24 小时时间且结果标签只含两种已标记状态', () => {
+  assert.equal(timeVancouver(new Date('2024-01-01T23:45:00Z')), '15:45');
+  assert.equal(outcomeLabel('won'), '已成交');
+  assert.equal(outcomeLabel('lost'), '未成交');
+  assert.equal(outcomeLabel(null), '待标记');
 });

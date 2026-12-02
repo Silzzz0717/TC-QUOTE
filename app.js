@@ -1,15 +1,15 @@
-import { CURRENCIES, DEMO_RATES, MODES, blankQuote, makeQuoteCode, money, percent, quoteTotals, sampleQuotes, todayVancouver } from './model.mjs';
+import { CURRENCIES, MODES, blankQuote, makeQuoteCode, money, outcomeLabel, percent, quoteTotals, sampleQuotes, timeVancouver, todayVancouver } from './model.mjs';
 
 const STORAGE_KEY = 'freight-quote-demo-v1';
 const app = document.querySelector('#app');
-const state = { view: 'list', selectedId: null, draft: null, query: '', mode: '全部方式', error: '' };
+const state = { view: 'list', selectedId: null, draft: null, query: '', mode: '全部方式', outcome: '全部结果', error: '' };
 
 function loadQuotes() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) return parsed.map(quote => ({ ...quote, outcome: quote.outcome === 'won' || quote.outcome === 'lost' ? quote.outcome : null }));
     }
   } catch { /* Use sample data if browser storage is unavailable. */ }
   return sampleQuotes();
@@ -27,6 +27,7 @@ function esc(value) {
 }
 
 function selectedQuote() { return quotes.find(quote => quote.id === state.selectedId); }
+function outcomeClass(outcome) { return outcome === 'won' ? 'won' : outcome === 'lost' ? 'lost' : 'pending'; }
 function input(label, field, value, type = 'text', options = '') {
   return `<label class="field"><span>${label}</span><input type="${type}" data-field="${field}" value="${esc(value)}" ${options}></label>`;
 }
@@ -44,16 +45,16 @@ function shell(content) {
   const listActive = state.view === 'list' || state.view === 'detail';
   app.innerHTML = `
     <aside class="sidebar">
-      <div class="brand"><div class="brand-mark">TC</div><div><strong>TransitCore</strong><small>QUOTE STUDIO</small></div></div>
+      <div class="brand"><div class="brand-mark">TC</div><strong class="brand-wordmark">QUOTE STUDIO</strong></div>
       <div class="sidebar-section">工作区</div>
       <nav aria-label="主导航">
-        <button class="nav-item ${listActive ? 'active' : ''}" data-action="list"><span class="nav-icon">▦</span>报价记录</button>
+        <button class="nav-item ${listActive ? 'active' : ''}" data-action="list"><svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M8 13h4M8 16.5h8"/></svg>报价记录</button>
         <button class="nav-item ${state.view === 'form' && !state.selectedId ? 'active' : ''}" data-action="new"><span class="nav-icon">＋</span>新建报价</button>
       </nav>
       <div class="sidebar-bottom"><div class="demo-badge"><span></span> DEMO MODE</div><p>本地演示数据<br>仅用于预览操作流程</p></div>
     </aside>
     <main class="workspace">
-      <header class="topbar"><div class="breadcrumb">工作区 <span>/</span> ${state.view === 'list' ? '报价记录' : state.view === 'form' ? (state.selectedId ? '编辑报价' : '新建报价') : '报价详情'}</div><div class="topbar-right"><span class="today">${esc(todayVancouver())}</span><div class="avatar">AM</div></div></header>
+      <header class="topbar"><div class="breadcrumb">工作区 <span>/</span> ${state.view === 'list' ? '报价记录' : state.view === 'form' ? (state.selectedId ? '编辑报价' : '新建报价') : '报价详情'}</div><time id="local-clock" class="local-clock" aria-label="温哥华当地时间">${timeVancouver()}</time></header>
       <div class="page">${content}</div>
     </main>`;
 }
@@ -61,18 +62,17 @@ function shell(content) {
 function renderList() {
   const filtered = quotes.filter(quote => {
     const matchText = `${quote.code} ${quote.name} ${quote.origin} ${quote.destination}`.toLowerCase().includes(state.query.toLowerCase());
-    return matchText && (state.mode === '全部方式' || quote.mode === state.mode);
+    const matchOutcome = state.outcome === '全部结果' || (state.outcome === '待标记' ? !quote.outcome : quote.outcome === state.outcome);
+    return matchText && (state.mode === '全部方式' || quote.mode === state.mode) && matchOutcome;
   }).sort((a, b) => b.quoteDate.localeCompare(a.quoteDate) || b.code.localeCompare(a.code));
-  const totalValue = quotes.reduce((sum, quote) => sum + quoteTotals(quote).profit * DEMO_RATES[quote.currency], 0);
   shell(`
     <section class="page-heading"><div><div class="eyebrow">SALES WORKSPACE</div><h1>报价记录</h1><p>创建、查找并管理每一份货运报价。</p></div><button class="button primary" data-action="new"><span>＋</span> 新建报价</button></section>
-    <div class="stats-grid"><div class="stat-card"><span class="stat-label">报价总数</span><strong>${quotes.length}</strong><small>份已保存报价</small></div><div class="stat-card"><span class="stat-label">海运报价</span><strong>${quotes.filter(q => q.mode === '海运').length}</strong><small>当前演示记录</small></div><div class="stat-card"><span class="stat-label">模拟利润合计</span><strong>${money(totalValue, 'CAD')}</strong><small>仅为演示汇率换算</small></div></div>
     <section class="panel list-panel"><div class="panel-head"><div><h2>全部报价</h2><p>共 ${filtered.length} 份匹配记录</p></div><button class="text-button" data-action="reset">重置演示数据</button></div>
-      <div class="filters"><label class="search-box"><span>⌕</span><input id="quote-search" type="search" placeholder="搜索客户、代理、编号或路线" value="${esc(state.query)}" aria-label="搜索报价"></label><span class="select-wrap filter-select"><select id="mode-filter" aria-label="筛选运输方式">${['全部方式', ...MODES].map(option => `<option ${option === state.mode ? 'selected' : ''}>${option}</option>`).join('')}</select></span></div>
-      <div class="table-scroll"><table><thead><tr><th>报价编号 / 名称</th><th>运输路线</th><th>方式</th><th>报价日期</th><th>售价</th><th>利润率</th><th></th></tr></thead><tbody>${filtered.map(quote => {
+      <div class="filters"><label class="search-box"><span>⌕</span><input id="quote-search" type="search" placeholder="搜索客户、代理、编号或路线" value="${esc(state.query)}" aria-label="搜索报价"></label><span class="select-wrap filter-select"><select id="mode-filter" aria-label="筛选运输方式">${['全部方式', ...MODES].map(option => `<option ${option === state.mode ? 'selected' : ''}>${option}</option>`).join('')}</select></span><span class="select-wrap filter-select"><select id="outcome-filter" aria-label="筛选成交结果">${[['全部结果', '全部结果'], ['won', '已成交'], ['lost', '未成交'], ['待标记', '待标记']].map(([value, label]) => `<option value="${value}" ${value === state.outcome ? 'selected' : ''}>${label}</option>`).join('')}</select></span></div>
+      <div class="table-scroll"><table><thead><tr><th>报价编号 / 名称</th><th>运输路线</th><th>方式</th><th>报价日期</th><th>成交结果</th><th>售价</th><th>利润率</th><th></th></tr></thead><tbody>${filtered.map(quote => {
         const totals = quoteTotals(quote);
-        return `<tr><td><button class="record-link" data-action="detail" data-id="${esc(quote.id)}">${esc(quote.code)}</button><div class="subline">${esc(quote.name)} <span class="dot">·</span> ${esc(quote.type)}</div></td><td><strong>${esc(quote.origin)}</strong><span class="route-line">—</span><strong>${esc(quote.destination)}</strong></td><td><span class="mode-tag ${quote.mode === '海运' ? 'sea' : quote.mode === '空运' ? 'air' : 'road'}">${esc(quote.mode)}</span></td><td>${esc(quote.quoteDate)}</td><td class="num">${money(totals.price, quote.currency)}</td><td><span class="margin-pill ${totals.profit < 0 ? 'negative' : ''}">${percent(totals.margin)}</span></td><td><button class="row-open" data-action="detail" data-id="${esc(quote.id)}" aria-label="查看 ${esc(quote.code)}">›</button></td></tr>`;
-      }).join('') || `<tr><td colspan="7" class="empty">没有匹配的报价。可以调整搜索条件或新建报价。</td></tr>`}</tbody></table></div>
+        return `<tr><td><button class="record-link" data-action="detail" data-id="${esc(quote.id)}">${esc(quote.code)}</button><div class="subline">${esc(quote.name)} <span class="dot">·</span> ${esc(quote.type)}</div></td><td><strong>${esc(quote.origin)}</strong><span class="route-line">—</span><strong>${esc(quote.destination)}</strong></td><td><span class="mode-tag ${quote.mode === '海运' ? 'sea' : quote.mode === '空运' ? 'air' : 'road'}">${esc(quote.mode)}</span></td><td>${esc(quote.quoteDate)}</td><td><span class="outcome-tag ${outcomeClass(quote.outcome)}">${outcomeLabel(quote.outcome)}</span></td><td class="num">${money(totals.price, quote.currency)}</td><td><span class="margin-pill ${totals.profit < 0 ? 'negative' : ''}">${percent(totals.margin)}</span></td><td><button class="row-open" data-action="detail" data-id="${esc(quote.id)}" aria-label="查看 ${esc(quote.code)}">›</button></td></tr>`;
+      }).join('') || `<tr><td colspan="8" class="empty">没有匹配的报价。可以调整搜索条件或新建报价。</td></tr>`}</tbody></table></div>
     </section>${rateNote()}`);
 }
 
@@ -111,8 +111,9 @@ function renderDetail() {
   const totals = quoteTotals(q);
   shell(`<div class="back-line no-print"><button class="back-button" data-action="list">‹ 返回报价记录</button></div>
     <section class="page-heading detail-heading no-print"><div><div class="eyebrow">QUOTE DETAILS</div><h1>报价详情</h1><p>查看报价内容、利润与存档信息。</p></div><div class="heading-actions"><button class="button subtle" data-action="edit" data-id="${esc(q.id)}">编辑报价</button><button class="button primary" data-action="print">导出 PDF</button></div></section>
+    <section class="outcome-toolbar no-print" aria-label="成交结果"><div><strong>成交结果</strong><p>确认后在这里标记，方便以后查阅。</p></div><div class="outcome-actions"><button type="button" class="outcome-choice ${q.outcome === 'won' ? 'selected won' : ''}" data-action="outcome" data-outcome="won" aria-pressed="${q.outcome === 'won'}">已成交</button><button type="button" class="outcome-choice ${q.outcome === 'lost' ? 'selected lost' : ''}" data-action="outcome" data-outcome="lost" aria-pressed="${q.outcome === 'lost'}">未成交</button><button type="button" class="outcome-clear" data-action="outcome" data-outcome="" ${!q.outcome ? 'disabled' : ''}>清除标记</button></div></section>
     <article class="document"><div class="document-top"><div class="logo-placeholder"><span>＋</span><small>公司 LOGO 预留位置</small></div><div class="document-title"><span>INTERNAL QUOTATION</span><h2>内部报价存档</h2><p>仅供公司内部查阅 · DEMO</p></div></div>
-      <div class="document-code"><span>报价编号</span><strong>${esc(q.code)}</strong></div>
+      <div class="document-code"><span>报价编号</span><strong>${esc(q.code)}</strong><span class="outcome-tag ${outcomeClass(q.outcome)}">${outcomeLabel(q.outcome)}</span></div>
       <div class="document-grid"><div><small>报价对象</small><strong>${esc(q.name)}</strong><span>${esc(q.type)}</span></div><div><small>运输方式</small><strong>${esc(q.mode)}</strong><span>${esc(q.origin)} → ${esc(q.destination)}</span></div><div><small>报价日期</small><strong>${esc(q.quoteDate)}</strong><span>有效期至 ${esc(q.validUntil || '未填写')}</span></div><div><small>报价币种</small><strong>${esc(q.currency)}</strong><span>成本按演示汇率折算</span></div></div>
       <div class="document-route"><div><small>ORIGIN</small><strong>${esc(q.origin)}</strong></div><span>→</span><div><small>DESTINATION</small><strong>${esc(q.destination)}</strong></div></div>
       ${detailLines('成本明细', q.costs, totals.costs, q.currency)}
@@ -188,12 +189,16 @@ document.addEventListener('click', event => {
   if (action === 'new') { state.view = 'form'; state.selectedId = null; state.draft = blankQuote(); render(); }
   if (action === 'detail') { state.view = 'detail'; state.selectedId = id || state.selectedId; render(); }
   if (action === 'edit') { state.view = 'form'; state.selectedId = id; state.draft = structuredClone(selectedQuote()); render(); }
+  if (action === 'outcome') {
+    const quote = selectedQuote();
+    if (quote) { quote.outcome = control.dataset.outcome || null; persist(); renderDetail(); }
+  }
   if (action === 'save') saveQuote();
   if (action === 'add-line') { state.draft[side].push({ id: crypto.randomUUID(), category: '', currency: side === 'prices' ? state.draft.currency : 'USD', amount: '' }); renderForm(); }
   if (action === 'remove-line' && state.draft[side].length > 1) { state.draft[side] = state.draft[side].filter(line => line.id !== id); renderForm(); }
   if (action === 'print') printQuote();
   if (action === 'reset' && window.confirm('重置为初始演示数据？你在浏览器中保存的演示报价将被清除。')) {
-    quotes = sampleQuotes(); persist(); state.query = ''; state.mode = '全部方式'; render();
+    quotes = sampleQuotes(); persist(); state.query = ''; state.mode = '全部方式'; state.outcome = '全部结果'; render();
   }
 });
 
@@ -232,6 +237,13 @@ document.addEventListener('input', event => {
 
 document.addEventListener('change', event => {
   if (event.target.id === 'mode-filter') { state.mode = event.target.value; renderList(); }
+  if (event.target.id === 'outcome-filter') { state.outcome = event.target.value; renderList(); }
 });
 
+function updateClock() {
+  const clock = document.getElementById('local-clock');
+  if (clock) clock.textContent = timeVancouver();
+}
+
+window.setInterval(updateClock, 30_000);
 render();

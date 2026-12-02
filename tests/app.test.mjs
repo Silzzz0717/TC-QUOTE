@@ -16,10 +16,13 @@ test('演示流程可新建、保存、编辑、查看并导出存档', async ()
     addEventListener: (type, handler) => { listeners[type] = handler; },
     getElementById: () => ({ textContent: '' }),
   };
-  globalThis.window = { scrollTo() {}, print() { printCount += 1; }, confirm: () => true, addEventListener() {} };
+  globalThis.window = { scrollTo() {}, print() { printCount += 1; }, confirm: () => true, addEventListener() {}, setInterval() {} };
 
   await import('../app.js?ui-test');
   assert.match(root.innerHTML, /报价记录/);
+  assert.match(root.innerHTML, /QUOTE STUDIO/);
+  assert.match(root.innerHTML, /<svg class="nav-svg"/);
+  assert.doesNotMatch(root.innerHTML, /TransitCore|模拟利润合计|stats-grid|class="avatar"/);
   const click = (action, extra = {}) => listeners.click({ target: { closest: () => ({ dataset: { action, ...extra } }) } });
   const field = (name, value) => listeners.input({ target: { dataset: { field: name }, value } });
   const line = (side, id, prop, value) => listeners.input({ target: { dataset: { side, lineId: id, prop }, value } });
@@ -40,13 +43,29 @@ test('演示流程可新建、保存、编辑、查看并导出存档', async ()
   const saved = JSON.parse(values.get('freight-quote-demo-v1'));
   const quote = saved.find(item => item.name === 'Demo Agent');
   assert.ok(quote);
+  assert.equal(quote.outcome, null);
   assert.match(quote.code, /^\d{8}_Demo Agent_YVR_GRU$/);
   assert.match(root.innerHTML, /内部报价存档/);
   assert.match(root.innerHTML, /公司 LOGO 预留位置/);
   assert.match(root.innerHTML, /预计利润/);
+  assert.match(root.innerHTML, /待标记/);
+  click('outcome', { outcome: 'won' });
+  assert.equal(JSON.parse(values.get('freight-quote-demo-v1')).find(item => item.id === quote.id).outcome, 'won');
+  assert.match(root.innerHTML, /已成交/);
   click('print');
   assert.equal(printCount, 1);
   assert.equal(document.title, quote.code);
+
+  click('outcome', { outcome: 'lost' });
+  assert.equal(JSON.parse(values.get('freight-quote-demo-v1')).find(item => item.id === quote.id).outcome, 'lost');
+  click('outcome', { outcome: '' });
+  assert.equal(JSON.parse(values.get('freight-quote-demo-v1')).find(item => item.id === quote.id).outcome, null);
+  click('list');
+  listeners.change({ target: { id: 'outcome-filter', value: 'won' } });
+  assert.doesNotMatch(root.innerHTML, /Demo Agent_YVR_GRU/);
+  listeners.change({ target: { id: 'outcome-filter', value: '待标记' } });
+  assert.match(root.innerHTML, /Demo Agent_YVR_GRU/);
+  click('detail', { id: quote.id });
 
   click('edit', { id: quote.id });
   field('name', 'Renamed Agent');
@@ -54,4 +73,9 @@ test('演示流程可新建、保存、编辑、查看并导出存档', async ()
   const edited = JSON.parse(values.get('freight-quote-demo-v1')).find(item => item.id === quote.id);
   assert.equal(edited.name, 'Renamed Agent');
   assert.equal(edited.code, quote.code);
+
+  delete edited.outcome;
+  values.set('freight-quote-demo-v1', JSON.stringify([edited]));
+  await import('../app.js?legacy-data-test');
+  assert.match(root.innerHTML, /待标记/);
 });

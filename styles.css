@@ -4,3 +4,25 @@
 /* Keep task data comfortable to read while retaining the denser metadata style. */
 .panel-head p,.page-heading p,.field>span:first-child,.field input,.field select,.field textarea,.line-row input,.line-row select,.search-box input,.filter-select select,th,td,.record-link,.summary-row,.summary-profit span,.summary-margin,.document-grid strong,.detail-table td{font-size:14px}
 @media print{.detail-table th,.detail-table td{font-size:11px}.document-grid strong{font-size:12px}}
+
+.brand .brand-wordmark{color:#fff;font-size:14px;letter-spacing:1.5px;white-space:nowrap}
+.nav-svg{width:21px;height:21px;flex:none}
+.local-clock{color:#56717d;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.4px}
+.outcome-tag{display:inline-block;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.outcome-tag.pending{background:#eef1f3;color:#71838b}
+.outcome-tag.won{background:#e4f3ea;color:#278053}
+.outcome-tag.lost{background:#f8eae8;color:#ad645c}
+.outcome-toolbar{display:flex;align-items:center;justify-content:space-between;gap:20px;background:#fff;border:1px solid #e4ebed;border-radius:12px;padding:17px 22px;margin-bottom:18px;box-shadow:0 4px 20px #1a455208}
+.outcome-toolbar strong{font-size:14px;color:#294652}
+.outcome-toolbar p{font-size:12px;color:#8b9ea6;margin:5px 0 0}
+.outcome-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.outcome-choice{border:1px solid #d9e4e6;background:#fff;color:#59717b;border-radius:7px;padding:8px 13px;font-size:13px;font-weight:700;min-height:36px}
+.outcome-choice:hover{border-color:#9bbfbc}
+.outcome-choice.selected.won{background:#e4f3ea;border-color:#98ceb1;color:#227a4c}
+.outcome-choice.selected.lost{background:#f8eae8;border-color:#e5b4af;color:#a45148}
+.outcome-clear{border:0;background:none;color:#748d96;font-size:12px;font-weight:700;padding:8px 7px}
+.outcome-clear:not(:disabled):hover{text-decoration:underline}
+.document-code .outcome-tag{margin-left:auto}
+@media(max-width:900px){.brand-wordmark{display:none}.sidebar .brand{width:100%}}
+@media(max-width:650px){.outcome-toolbar{align-items:flex-start;flex-direction:column;padding:16px}.outcome-actions{width:100%}.outcome-choice{flex:1}.outcome-clear{padding-left:0}.document-code .outcome-tag{margin-left:0}}
+@media print{.outcome-tag{font-size:10px;padding:4px 7px}.document-code .outcome-tag{margin-left:auto}}
