@@ -4,6 +4,8 @@
 
 产品方向与功能树见 [产品设计概要](PRODUCT_DESIGN.md)。
 
+正式版的选型与实现边界见 [技术方案](docs/TECHNICAL_DESIGN.md)。
+
 ## 运行
 
 在此目录运行：
