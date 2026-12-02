@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { convert, makeQuoteCode, normalizeCodePart, outcomeLabel, quoteTotals, timeVancouver, todayVancouver } from '../model.mjs';
+import { CURRENCIES, blankQuote, convert, makeQuoteCode, normalizeCodePart, outcomeLabel, quoteTotals, todayVancouver } from '../model.mjs';
 
 test('编号包含创建日期、名称和路线，重复时添加序号', () => {
   const fields = { name: ' Sea   Express ', origin: 'yvr', destination: 'gru' };
@@ -37,8 +37,16 @@ test('编号日期使用温哥华当地日期', () => {
   assert.equal(todayVancouver(new Date('2026-12-02T06:30:00Z')), '2026-12-01');
 });
 
-test('顶栏显示温哥华 24 小时时间且结果标签只含两种已标记状态', () => {
-  assert.equal(timeVancouver(new Date('2024-01-01T23:45:00Z')), '15:45');
+test('新报价为代理且默认 USD，只有 USD 和 CAD 可供选择', () => {
+  const quote = blankQuote();
+  assert.deepEqual(CURRENCIES, ['USD', 'CAD']);
+  assert.equal(quote.type, '代理');
+  assert.equal(quote.currency, 'USD');
+  assert.equal(quote.costs[0].currency, 'USD');
+  assert.equal(quote.prices[0].currency, 'USD');
+});
+
+test('成交结果标签只含两种已标记状态', () => {
   assert.equal(outcomeLabel('won'), '已成交');
   assert.equal(outcomeLabel('lost'), '未成交');
   assert.equal(outcomeLabel(null), '待标记');
