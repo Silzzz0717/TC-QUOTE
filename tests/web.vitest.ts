@@ -28,6 +28,9 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
   expect(wrapper.find('.brand-logo').attributes('alt')).toBe('TC International Logistics');
   await wrapper.find('.page-heading .primary').trigger('click');
   await flushPromises();
+  expect(wrapper.find('.rate-source').exists()).toBe(false);
+  expect(wrapper.find('.summary-card p').exists()).toBe(false);
+  expect(wrapper.find('.summary-margin strong').exists()).toBe(true);
   const fields = wrapper.findAll('.form-grid input');
   await fields[0].setValue('Test Agent');
   await fields[2].setValue('YVR');
@@ -46,6 +49,7 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
   expect(wrapper.findAll('.document-charges > .detail-block').map(block => block.find('h3').text())).toEqual(['成本明细', '报出价格明细']);
   expect(wrapper.find('.document-route').text()).toBe('YVR→LAX');
   expect(wrapper.find('.document-totals .margin-highlight').text()).toContain('利润率');
+  expect(wrapper.find('.document-totals .total-highlight').text()).toContain('预计利润');
   expect(wrapper.find('.document-footer').exists()).toBe(false);
   expect(wrapper.text()).toContain('预计利润');
   expect(wrapper.text()).toContain('运费');

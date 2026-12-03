@@ -35,6 +35,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .summary-card .summary-row, .summary-margin { color: #e0c9cc; }
 .summary-card .summary-row strong { color: #fff; }
 .summary-profit strong { color: #ffb7ba; }
+.summary-card .summary-margin { align-items: center; gap: 12px; font-size: 14px; }
+.summary-card .summary-margin strong { color: #fff; font-size: 18px; font-weight: 800; }
 .summary-card p { color: #ccb3b6; }
 .summary-divider { background: #715257; }
 .document-title { text-align: left; }
@@ -49,12 +51,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .document-charges .detail-table { table-layout: fixed; }
 .document-charges .detail-table th, .document-charges .detail-table td { padding-left: 9px; padding-right: 9px; }
 .document-charges .detail-table th:last-child, .document-charges .detail-table td:last-child { text-align: right; }
-.document-totals .total-highlight { border-color: #ecd4d6; }
-.document-totals .margin-highlight { margin-top: 8px; padding: 12px; background: #fff1f1; border-left: 3px solid var(--brand); color: var(--brand-dark); align-items: center; }
-.document-totals .margin-highlight span { font-size: 13px; font-weight: 700; }
-.document-totals .margin-highlight strong { color: var(--brand-dark); font-size: 20px; }
+.document-totals .total-highlight { margin-top: 9px; padding: 14px 12px; background: #fff1f1; border-top: 1px solid #ecd4d6; border-left: 3px solid var(--brand); align-items: center; }
+.document-totals .total-highlight span { font-size: 14px; }
+.document-totals .total-highlight strong { font-size: 23px; }
+.document-totals .margin-highlight { margin-top: 3px; padding: 9px 0; background: transparent; border: 0; color: #6c7479; align-items: center; }
+.document-totals .margin-highlight span { font-size: 13px; font-weight: 500; }
+.document-totals .margin-highlight strong { color: #39454b; font-size: 16px; font-weight: 700; }
 .outcome-choice:hover { border-color: #d7a2a5; }
-.rate-source { color: #8b787a; }
 .feedback:not(.error) { background: #fff0f0; color: var(--brand-dark); }
 .feedback.error { background: #fff0ec; color: #a4443c; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
