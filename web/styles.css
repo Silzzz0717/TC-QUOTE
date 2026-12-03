@@ -41,9 +41,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .document-logo { display: block; width: min(44%, 260px); height: auto; object-fit: contain; object-position: right top; align-self: flex-start; }
 .document-code { background: #fff8f8; }
 .document-code strong, .document-totals .total-highlight, .document-totals .total-highlight strong { color: var(--brand-dark); }
-.document-route { background: #fff1f1; color: var(--brand-dark); }
-.document-route strong { color: #613438; }
+.document-route { background: #faf8f8; border: 1px solid #eee8e8; padding: 12px 16px; gap: 15px; color: #a8797d; }
+.document-route strong { color: #51464a; font-size: 15px; font-weight: 600; }
+.document-route > span { font-size: 19px; }
+.document-charges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 26px; }
+.document-charges .detail-block { min-width: 0; margin-top: 0; }
+.document-charges .detail-table { table-layout: fixed; }
+.document-charges .detail-table th, .document-charges .detail-table td { padding-left: 9px; padding-right: 9px; }
+.document-charges .detail-table th:last-child, .document-charges .detail-table td:last-child { text-align: right; }
 .document-totals .total-highlight { border-color: #ecd4d6; }
+.document-totals .margin-highlight { margin-top: 8px; padding: 12px; background: #fff1f1; border-left: 3px solid var(--brand); color: var(--brand-dark); align-items: center; }
+.document-totals .margin-highlight span { font-size: 13px; font-weight: 700; }
+.document-totals .margin-highlight strong { color: var(--brand-dark); font-size: 20px; }
 .outcome-choice:hover { border-color: #d7a2a5; }
 .rate-source { color: #8b787a; }
 .feedback:not(.error) { background: #fff0f0; color: var(--brand-dark); }
@@ -61,4 +70,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .document-logo { width: min(43%, 170px); }
 }
 
-@media print { .document-logo { width: 240px; } }
+@media (max-width: 760px) {
+  .document-charges { grid-template-columns: 1fr; gap: 22px; }
+}
+
+@media print {
+  .document-logo { width: 240px; }
+  .document-charges { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .document-charges .detail-block { break-inside: avoid; }
+}

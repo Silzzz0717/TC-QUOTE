@@ -42,6 +42,11 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
   expect(wrapper.text()).toContain('内部报价存档');
   expect(wrapper.find('.document-logo').attributes('src')).toBe(wrapper.find('.brand-logo').attributes('src'));
   expect(wrapper.text()).not.toContain('预留位置');
+  expect(wrapper.find('.document-title p').exists()).toBe(false);
+  expect(wrapper.findAll('.document-charges > .detail-block').map(block => block.find('h3').text())).toEqual(['成本明细', '报出价格明细']);
+  expect(wrapper.find('.document-route').text()).toBe('YVR→LAX');
+  expect(wrapper.find('.document-totals .margin-highlight').text()).toContain('利润率');
+  expect(wrapper.find('.document-footer').exists()).toBe(false);
   expect(wrapper.text()).toContain('预计利润');
   expect(wrapper.text()).toContain('运费');
   await wrapper.find('.outcome-choice.won').trigger('click');
