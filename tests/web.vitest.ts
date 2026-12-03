@@ -13,6 +13,7 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
       body = { ...JSON.parse(options.body), id: 'q1', code: '2026120101' };
       quotes.splice(0, quotes.length, body);
     } else if (path === '/api/quotes') body = quotes;
+    else if (path === '/api/quotes/q1/pdf/save') body = { saved: true, path: '/Users/test/Documents/My Quote.pdf' };
     else if (path.endsWith('/outcome')) { quotes[0].outcome = JSON.parse(options.body).outcome; body = quotes[0]; }
     else throw new Error(`Unexpected request: ${path}`);
     return { ok: true, json: async () => body };
@@ -67,8 +68,10 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
   await wrapper.find('.outcome-choice.won').trigger('click');
   await flushPromises();
   expect(wrapper.find('.document .outcome-tag').text()).toBe('已成交');
-  expect(wrapper.find('.detail-heading a.primary').attributes('href')).toBe('/api/quotes/q1/pdf');
-  expect(wrapper.find('.detail-heading a.primary').attributes('download')).toBe('2026120101.pdf');
+  await wrapper.find('.detail-heading .primary').trigger('click');
+  await flushPromises();
+  expect(fetch).toHaveBeenCalledWith('/api/quotes/q1/pdf/save', expect.objectContaining({ method: 'POST' }));
+  expect(wrapper.find('[role="status"]').text()).toContain('My Quote.pdf');
   await wrapper.find('.detail-heading .subtle').trigger('click');
   expect(wrapper.text()).toContain('编辑报价');
   wrapper.unmount();

@@ -6,6 +6,7 @@ import { homedir, platform } from 'node:os';
 import { QuoteStore } from '../src/store.mjs';
 import { fetchUsdCad } from '../src/rate.mjs';
 import { quotePdf } from './pdf.mjs';
+import { savePdfWithDialog } from './save-pdf.mjs';
 
 export function defaultDataDir() {
   if (platform() === 'darwin') return join(homedir(), 'Library', 'Application Support', 'Quote Studio Web');
@@ -13,7 +14,7 @@ export function defaultDataDir() {
   return join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'quote-studio-web');
 }
 
-export async function createServer({ dataDir = defaultDataDir(), distDir = join(process.cwd(), 'dist', 'web'), rateFetcher = fetchUsdCad, port = 8787 } = {}) {
+export async function createServer({ dataDir = defaultDataDir(), distDir = join(process.cwd(), 'dist', 'web'), rateFetcher = fetchUsdCad, pdfSaver = savePdfWithDialog, port = 8787 } = {}) {
   await mkdir(dataDir, { recursive: true });
   const store = new QuoteStore(join(dataDir, 'quotes.sqlite'));
   const server = Fastify({ logger: false, bodyLimit: 10 * 1024 * 1024 });
@@ -39,6 +40,11 @@ export async function createServer({ dataDir = defaultDataDir(), distDir = join(
     if (!quote) return reply.code(404).send({ error: '报价不存在' });
     const pdf = await quotePdf(quote);
     return reply.type('application/pdf').header('Content-Disposition', `attachment; filename="${quote.code}.pdf"`).send(pdf);
+  });
+  server.post('/api/quotes/:id/pdf/save', async (request, reply) => {
+    const quote = store.get(request.params.id);
+    if (!quote) return reply.code(404).send({ error: '报价不存在' });
+    return pdfSaver(await quotePdf(quote), quote.code);
   });
   server.get('/api/backup', () => store.exportBackup());
   server.post('/api/backup/restore', async request => {

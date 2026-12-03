@@ -10,6 +10,7 @@ export const api = {
   save: (quote: any) => request<any>('/quotes', { method: 'POST', body: JSON.stringify(quote) }),
   outcome: (id: string, value: string | null) => request<any>(`/quotes/${encodeURIComponent(id)}/outcome`, { method: 'PATCH', body: JSON.stringify({ outcome: value }) }),
   fetchRate: () => request<any>('/rate'),
+  savePdf: (id: string) => request<{ saved: boolean; path?: string }>(`/quotes/${encodeURIComponent(id)}/pdf/save`, { method: 'POST' }),
   async exportBackup() {
     const data = await request<any>('/backup');
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));

@@ -23,7 +23,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .page-heading h1, .panel-head h2, .document-title h2 { color: #2d3035; }
 .eyebrow, .text-button, .record-link, .back-button:hover { color: var(--brand); }
 .button.primary { background: var(--brand); box-shadow: 0 5px 11px #b9141b22; }
-.button.primary:is(a) { text-decoration: none; }
 .button.primary:hover { background: var(--brand-dark); }
 .button.subtle { color: #5d474b; border-color: #eadfe0; }
 .button.subtle:hover { background: #fff8f8; border-color: #d9a6a8; }
