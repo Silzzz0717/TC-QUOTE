@@ -141,8 +141,11 @@ it('新建报价提示已有代理，并将不同大小写的输入保存为同�
   await flushPromises();
 
   const nameInput = wrapper.find('#agent-name');
+  const toggle = wrapper.find('.agent-toggle');
+  expect(toggle.text()).toBe('');
+  expect(toggle.attributes('aria-label')).toBe('显示已录入代理');
   expect(wrapper.find('#agent-options').exists()).toBe(false);
-  await wrapper.find('.agent-toggle').trigger('click');
+  await toggle.trigger('click');
   expect(wrapper.findAll('.agent-option').map(option => option.text())).toEqual(['Other', 'STAR']);
   await wrapper.findAll('.agent-option')[1].trigger('click');
   expect((nameInput.element as HTMLInputElement).value).toBe('STAR');

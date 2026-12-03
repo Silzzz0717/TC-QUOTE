@@ -4,6 +4,7 @@
   --brand: #b9141b;
   --brand-dark: #921017;
   --brand-soft: #fff0f0;
+  --field-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237f929a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   color: #292b30;
   background: #f8f7f7;
 }
@@ -75,7 +76,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .agent-field > label { display: block; font-size: 12px; font-weight: 700; color: #526c77; margin-bottom: 8px; }
 .agent-combobox { position: relative; }
 .agent-combobox input { padding-right: 42px; }
-.agent-toggle { position: absolute; top: 0; right: 0; width: 42px; height: 42px; border: 0; background: transparent; color: #526c77; font-size: 20px; }
+.agent-toggle { position: absolute; top: 0; right: 0; width: 42px; height: 42px; border: 0; background: transparent; }
+.agent-toggle, .form-grid .field select { background-image: var(--field-chevron); background-position: right 13px center; background-repeat: no-repeat; background-size: 10px 6px; }
+.form-grid .field select { appearance: none; -webkit-appearance: none; padding-right: 34px; }
 .agent-options { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; max-height: 240px; overflow-y: auto; background: #fff; border: 1px solid #e7dddd; border-radius: 8px; box-shadow: 0 12px 24px #3c252921; padding: 4px; }
 .agent-option { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 5px; background: #fff; color: #243f4b; text-align: left; font-size: 13px; }
 .agent-option:hover, .agent-option:focus-visible, .agent-option.active { background: var(--brand-soft); color: var(--brand-dark); }
