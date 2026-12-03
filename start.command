@@ -17,6 +17,11 @@ if [[ ! -f node_modules/vite/bin/vite.js ]]; then
   exit 1
 fi
 
+if [[ "${QUOTE_STUDIO_CHECK_ONLY:-}" != '1' ]] && curl -fsS http://127.0.0.1:8787/ 2>/dev/null | /usr/bin/grep -q 'TC International Logistics'; then
+  open http://127.0.0.1:8787/
+  exit 0
+fi
+
 "$node_bin" node_modules/vite/bin/vite.js build --config vite.config.mjs
 if [[ "${QUOTE_STUDIO_CHECK_ONLY:-}" == '1' ]]; then exit 0; fi
-"$node_bin" server/start.mjs
+QUOTE_STUDIO_OPEN_BROWSER=1 "$node_bin" server/start.mjs
