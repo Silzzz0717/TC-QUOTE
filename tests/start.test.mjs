@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stopPreviousServer } from '../server/prepare-start.mjs';
 
 test('本机启动脚本不依赖终端中的 pnpm 命令即可构建网页', () => {
   const result = spawnSync('./start.command', { env: { ...process.env, PATH: '/usr/bin:/bin', QUOTE_STUDIO_CHECK_ONLY: '1' }, encoding: 'utf8' });
@@ -27,18 +28,16 @@ test('安装本机 Node.js 后启动脚本不依赖 Codex 缓存', () => {
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
 
-test('普通启动脚本在服务已运行时直接打开网页', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'quote-launch-'));
-  try {
-    const curl = join(dir, 'curl');
-    const open = join(dir, 'open');
-    const marker = join(dir, 'opened');
-    writeFileSync(curl, '#!/bin/sh\nprintf "TC International Logistics"\n');
-    writeFileSync(open, '#!/bin/sh\nprintf "%s" "$1" > "$QUOTE_STUDIO_OPEN_MARKER"\n');
-    chmodSync(curl, 0o755);
-    chmodSync(open, 0o755);
-    const result = spawnSync('./start.command', { env: { ...process.env, PATH: `${dir}:/usr/bin:/bin`, QUOTE_STUDIO_OPEN_MARKER: marker }, encoding: 'utf8' });
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal(readFileSync(marker, 'utf8'), 'http://127.0.0.1:8787/');
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+test('重复启动时先停止本项目旧服务，再启动新版本', async () => {
+  let running = true, stopped = false;
+  const command = async (name, args) => {
+    if (name === 'lsof' && args.includes('-d')) return { stdout: 'p123\nfcwd\nn/workspace\n' };
+    if (name === 'lsof') return { stdout: running ? '123\n' : '' };
+    return { stdout: 'node server/start.mjs\n' };
+  };
+  assert.equal(await stopPreviousServer({ workspace: '/workspace', command, signal: () => { running = false; stopped = true; }, wait: async () => {} }), true);
+  assert.equal(stopped, true);
+  running = true; stopped = false;
+  await assert.rejects(stopPreviousServer({ workspace: '/other', command, signal: () => { stopped = true; } }), /其他进程/);
+  assert.equal(stopped, false);
 });

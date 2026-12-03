@@ -54,5 +54,8 @@ test('本机网页 API 保存、重启、筛选数据源及备份恢复', async 
     assert.equal(restored.length, 2);
     assert.equal(restored.find(q => q.id === saved.id).name, 'Renamed');
     assert.equal(restored.find(q => q.id === saved.id).rate.usdCad, '1.38');
+    const oldQuotePdf = (await call('POST', `/api/quotes/${saved.id}/pdf/save`)).json();
+    assert.equal(oldQuotePdf.saved, true);
+    assert.equal(readFileSync(oldQuotePdf.path).subarray(0, 5).toString(), '%PDF-');
   } finally { await app?.close(); rmSync(dataDir, { recursive: true, force: true }); }
 });
