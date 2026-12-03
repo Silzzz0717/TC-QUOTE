@@ -68,6 +68,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .feedback:not(.error) { background: #fff0f0; color: var(--brand-dark); }
 .feedback.error { background: #fff0ec; color: #a4443c; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.filters { flex-wrap: wrap; }
+.filters .search-box { min-width: 220px; }
 
 @media (max-width: 900px) {
   .brand-logo { display: none; }
