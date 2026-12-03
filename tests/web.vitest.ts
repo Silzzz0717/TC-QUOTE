@@ -10,7 +10,7 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
     let body: any;
     if (path === '/api/rate') body = { usdCad: '1.38', date: '2026-12-01', source: 'Valet' };
     else if (path === '/api/quotes' && options.method === 'POST') {
-      body = { ...JSON.parse(options.body), id: 'q1', code: '20261201_Test Agent_YVR_LAX' };
+      body = { ...JSON.parse(options.body), id: 'q1', code: '2026120101' };
       quotes.splice(0, quotes.length, body);
     } else if (path === '/api/quotes') body = quotes;
     else if (path.endsWith('/outcome')) { quotes[0].outcome = JSON.parse(options.body).outcome; body = quotes[0]; }

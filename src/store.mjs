@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
-import { SCHEMA_VERSION, quoteCode, totals, validateQuote } from './domain.mjs';
+import { existsSync } from 'node:fs';
+import { DATABASE_VERSION, SCHEMA_VERSION, quoteCode, totals, validateQuote } from './domain.mjs';
 
 export class QuoteStore {
   constructor(path) {
@@ -8,7 +9,7 @@ export class QuoteStore {
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('foreign_keys = ON');
     const version = this.db.pragma('user_version', { simple: true });
-    if (version > SCHEMA_VERSION) throw new Error('数据库版本比当前应用新，请升级应用');
+    if (version > DATABASE_VERSION) throw new Error('数据库版本比当前应用新，请升级应用');
     if (version === 0) {
       this.db.exec(`CREATE TABLE quotes (
         id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
@@ -23,7 +24,23 @@ export class QuoteStore {
         currency TEXT NOT NULL, amount TEXT NOT NULL
       );
       CREATE INDEX lines_quote ON lines(quote_id);
-      PRAGMA user_version = 1;`);
+      PRAGMA user_version = 2;`);
+    } else if (version === 1) {
+      const backupPath = `${path}.before-code-migration-v1.sqlite`;
+      if (path !== ':memory:' && !existsSync(backupPath)) this.db.prepare('VACUUM INTO ?').run(backupPath);
+      this.db.transaction(() => {
+        const rows = this.db.prepare('SELECT id, code, quote_date FROM quotes ORDER BY quote_date, created_at, id').all();
+        const codes = new Set(rows.map(row => row.code));
+        const update = this.db.prepare('UPDATE quotes SET code = ? WHERE id = ?');
+        for (const row of rows) {
+          if (/^\d{10,}$/.test(row.code)) continue;
+          const code = quoteCode({ quoteDate: row.quote_date }, [...codes]);
+          update.run(code, row.id);
+          codes.delete(row.code);
+          codes.add(code);
+        }
+        this.db.pragma('user_version = 2');
+      })();
     }
   }
 
@@ -96,10 +113,15 @@ export class QuoteStore {
     this.validateBackup(data);
     this.db.transaction(() => {
       this.db.prepare('DELETE FROM quotes').run();
-      for (const q of data.quotes) {
+      const codes = new Set(data.quotes.map(q => q.code));
+      for (const q of [...data.quotes].reverse()) {
+        const code = /^\d{10,}$/.test(q.code)
+          ? q.code : quoteCode(q, [...codes]);
+        codes.delete(q.code);
+        codes.add(code);
         const now = new Date().toISOString();
         this.db.prepare(`INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-          q.id, q.code, q.name, q.quoteDate, q.mode, q.origin, q.destination,
+          q.id, code, q.name, q.quoteDate, q.mode, q.origin, q.destination,
           q.validUntil || '', q.notes || '', q.currency, q.outcome ?? null,
           String(q.rate.usdCad), q.rate.date, q.rate.source, now, now);
         const insert = this.db.prepare('INSERT INTO lines VALUES (?, ?, ?, ?, ?, ?, ?)');

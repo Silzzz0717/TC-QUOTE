@@ -25,8 +25,8 @@ test('本机网页 API 保存、重启、筛选数据源及备份恢复', async 
     assert.equal((await call('GET', '/api/rate')).json().usdCad, '1.40');
     assert.equal((await call('POST', '/api/quotes', { ...quote, name: '' })).statusCode, 400);
     const saved = (await call('POST', '/api/quotes', quote)).json();
-    assert.equal(saved.code, '20261201_Test Agent_YVR_LAX');
-    assert.equal((await call('POST', '/api/quotes', quote)).json().code, `${saved.code}_02`);
+    assert.equal(saved.code, '2026120101');
+    assert.equal((await call('POST', '/api/quotes', quote)).json().code, '2026120102');
     assert.equal((await call('PATCH', `/api/quotes/${saved.id}/outcome`, {})).statusCode, 400);
     assert.equal((await call('PATCH', `/api/quotes/${saved.id}/outcome`, { outcome: 'won' })).json().outcome, 'won');
     assert.equal((await call('POST', '/api/quotes', { ...saved, name: 'Renamed' })).json().code, saved.code);

@@ -1,6 +1,7 @@
 import Decimal from 'decimal.js';
 
 export const SCHEMA_VERSION = 1;
+export const DATABASE_VERSION = 2;
 export const CURRENCIES = ['USD', 'CAD'];
 export const MODES = ['海运', '空运', '陆运'];
 export const OUTCOMES = [null, 'won', 'lost'];
@@ -11,18 +12,11 @@ export function localDate(date = new Date()) {
   return `${p.year}-${p.month}-${p.day}`;
 }
 
-export function codePart(value, uppercase = false) {
-  const part = String(value).trim().replace(/\s+/g, ' ').replace(/[\\/_:*?"<>|#%]/g, '-');
-  return uppercase ? part.toUpperCase() : part;
-}
-
 export function quoteCode(quote, existing) {
-  const base = `${quote.quoteDate.replaceAll('-', '')}_${codePart(quote.name)}_${codePart(quote.origin, true)}_${codePart(quote.destination, true)}`;
-  const used = new Set(existing);
-  if (!used.has(base)) return base;
-  let suffix = 2;
-  while (used.has(`${base}_${String(suffix).padStart(2, '0')}`)) suffix++;
-  return `${base}_${String(suffix).padStart(2, '0')}`;
+  const date = quote.quoteDate.replaceAll('-', '');
+  const last = existing.reduce((max, code) => /^\d{10,}$/.test(code) && code.startsWith(date)
+    ? Math.max(max, Number(code.slice(8))) : max, 0);
+  return `${date}${String(last + 1).padStart(2, '0')}`;
 }
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
