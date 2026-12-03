@@ -22,6 +22,8 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
   const wrapper = mount(App);
   await flushPromises();
   expect(wrapper.find('.topbar').text()).toBe('工作台 › 报价记录');
+  expect(wrapper.find('.page-heading h1').text()).toBe('报价记录');
+  expect(wrapper.find('.page-heading p').exists()).toBe(false);
   expect(wrapper.find('th').text()).toBe('报价编号');
   expect(wrapper.findAll('th').some(cell => cell.text() === '报价日期')).toBe(true);
   expect(wrapper.find('.brand-logo').attributes('src')).toContain('tc-international-logo.png');
