@@ -88,6 +88,7 @@ it('报价记录可按代理筛选，并与其他筛选条件组合使用', asyn
   const records = [
     { id: 'a1', code: '2026120201', name: 'Alpha', origin: 'YVR', destination: 'LAX', mode: '海运', quoteDate: '2026-12-02', outcome: 'won' },
     { id: 'a2', code: '2026120202', name: 'Alpha', origin: 'YYZ', destination: 'NRT', mode: '空运', quoteDate: '2026-12-02', outcome: 'lost' },
+    { id: 'a3', code: '2026120204', name: 'ALPHA', origin: 'YYZ', destination: 'LAX', mode: '空运', quoteDate: '2026-12-02', outcome: 'won' },
     { id: 'b1', code: '2026120203', name: 'Beta', origin: 'YVR', destination: 'LAX', mode: '海运', quoteDate: '2026-12-02', outcome: null },
   ];
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => records })));
@@ -96,10 +97,10 @@ it('报价记录可按代理筛选，并与其他筛选条件组合使用', asyn
 
   const agent = wrapper.find('select[aria-label="筛选代理"]');
   expect(agent.findAll('option').map(option => option.text())).toEqual(['全部代理', 'Alpha', 'Beta']);
-  expect(wrapper.findAll('tbody tr')).toHaveLength(3);
+  expect(wrapper.findAll('tbody tr')).toHaveLength(4);
   await agent.setValue('Alpha');
-  expect(wrapper.findAll('tbody tr')).toHaveLength(2);
-  expect(wrapper.find('.panel-head p').text()).toContain('2');
+  expect(wrapper.findAll('tbody tr')).toHaveLength(3);
+  expect(wrapper.find('.panel-head p').text()).toContain('3');
 
   await wrapper.findAll('.filters select')[1].setValue('海运');
   expect(wrapper.findAll('tbody tr')).toHaveLength(1);
@@ -113,5 +114,49 @@ it('报价记录可按代理筛选，并与其他筛选条件组合使用', asyn
   await agent.setValue('');
   await wrapper.findAll('.filters select')[2].setValue('');
   expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+  wrapper.unmount();
+});
+
+it('新建报价提示已有代理，并将不同大小写的输入保存为同一名称', async () => {
+  const records: any[] = [
+    { id: 'old-1', code: '2026120101', name: 'STAR', origin: 'YVR', destination: 'LAX', mode: '海运', quoteDate: '2026-12-01', outcome: null },
+    { id: 'old-2', code: '2026120102', name: 'Star', origin: 'YYZ', destination: 'NRT', mode: '空运', quoteDate: '2026-12-01', outcome: null },
+    { id: 'old-3', code: '2026120103', name: 'Other', origin: 'YVR', destination: 'LAX', mode: '海运', quoteDate: '2026-12-01', outcome: null },
+  ];
+  let submittedName = '';
+  vi.stubGlobal('fetch', vi.fn(async (path: string, options: any = {}) => {
+    let body: any;
+    if (path === '/api/rate') body = { usdCad: '1.38', date: '2026-12-02', source: 'Valet' };
+    else if (path === '/api/quotes' && options.method === 'POST') {
+      body = { ...JSON.parse(options.body), id: 'new', code: '2026120201' };
+      submittedName = body.name;
+      records.unshift(body);
+    } else if (path === '/api/quotes') body = records;
+    else throw new Error(`Unexpected request: ${path}`);
+    return { ok: true, json: async () => body };
+  }));
+  const wrapper = mount(App);
+  await flushPromises();
+  await wrapper.find('.page-heading .primary').trigger('click');
+  await flushPromises();
+
+  const nameInput = wrapper.find('.form-grid input[list="known-agents"]');
+  expect(wrapper.findAll('#known-agents option').map(option => option.attributes('value'))).toEqual(['Other', 'STAR']);
+  await nameInput.setValue(' star ');
+  await nameInput.trigger('blur');
+  expect((nameInput.element as HTMLInputElement).value).toBe('STAR');
+  await nameInput.setValue('sTaR');
+  const fields = wrapper.findAll('.form-grid input');
+  await fields[2].setValue('YVR');
+  await fields[3].setValue('LAX');
+  const lines = wrapper.findAll('.charges-grid input');
+  await lines[0].setValue('运费');
+  await lines[1].setValue('100');
+  await lines[2].setValue('运费');
+  await lines[3].setValue('200');
+  await wrapper.find('.form-actions .primary').trigger('click');
+  await flushPromises();
+  expect(submittedName).toBe('STAR');
+  expect(wrapper.find('.document-grid').text()).toContain('STAR');
   wrapper.unmount();
 });

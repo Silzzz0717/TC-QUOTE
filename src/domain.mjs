@@ -6,6 +6,13 @@ export const CURRENCIES = ['USD', 'CAD'];
 export const MODES = ['海运', '空运', '陆运'];
 export const OUTCOMES = [null, 'won', 'lost'];
 
+export const agentNameKey = name => name.trim().toLocaleLowerCase();
+
+export function canonicalAgentName(name, knownNames) {
+  const trimmed = name.trim();
+  return knownNames.find(known => agentNameKey(known) === agentNameKey(trimmed))?.trim() ?? trimmed;
+}
+
 export function localDate(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
   const p = Object.fromEntries(parts.map(({ type, value }) => [type, value]));

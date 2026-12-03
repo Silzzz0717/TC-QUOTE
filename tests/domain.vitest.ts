@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { totals } from '../src/domain.mjs';
+import { canonicalAgentName, totals } from '../src/domain.mjs';
+
+it('代理名称忽略大小写和前后空格，沿用已有写法', () => {
+  expect(canonicalAgentName('  Star  ', ['STAR', 'Other'])).toBe('STAR');
+  expect(canonicalAgentName('New Agent  ', ['STAR'])).toBe('New Agent');
+});
 
 describe('报价金额', () => {
   it('按汇率快照计算，并在报价币种最小单位舍入', () => {

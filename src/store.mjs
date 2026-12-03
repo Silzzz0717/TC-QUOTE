@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { DATABASE_VERSION, SCHEMA_VERSION, quoteCode, totals, validateQuote } from './domain.mjs';
+import { DATABASE_VERSION, SCHEMA_VERSION, canonicalAgentName, quoteCode, totals, validateQuote } from './domain.mjs';
 
 export class QuoteStore {
   constructor(path) {
@@ -69,13 +69,14 @@ export class QuoteStore {
       if (input.id && !current) throw new Error('要编辑的报价不存在');
       const id = current?.id ?? randomUUID();
       const code = current?.code ?? quoteCode(input, this.db.prepare('SELECT code FROM quotes').all().map(x => x.code));
+      const name = canonicalAgentName(input.name, this.db.prepare('SELECT name FROM quotes ORDER BY quote_date DESC, created_at DESC, id').all().map(row => row.name));
       const now = new Date().toISOString();
       this.db.prepare(`INSERT INTO quotes (id, code, name, quote_date, mode, origin, destination, valid_until, notes, currency, outcome, rate, rate_date, rate_source, created_at, updated_at)
         VALUES (@id, @code, @name, @quoteDate, @mode, @origin, @destination, @validUntil, @notes, @currency, @outcome, @rate, @rateDate, @rateSource, @createdAt, @updatedAt)
         ON CONFLICT(id) DO UPDATE SET name=excluded.name, quote_date=excluded.quote_date, mode=excluded.mode, origin=excluded.origin,
         destination=excluded.destination, valid_until=excluded.valid_until, notes=excluded.notes, currency=excluded.currency,
         outcome=excluded.outcome, rate=excluded.rate, rate_date=excluded.rate_date, rate_source=excluded.rate_source, updated_at=excluded.updated_at`).run({
-        id, code, name: input.name.trim(), quoteDate: input.quoteDate, mode: input.mode,
+        id, code, name, quoteDate: input.quoteDate, mode: input.mode,
         origin: input.origin.trim(), destination: input.destination.trim(), validUntil: input.validUntil || '',
         notes: input.notes || '', currency: input.currency, outcome: input.outcome ?? null,
         rate: String(input.rate.usdCad), rateDate: input.rate.date, rateSource: input.rate.source,

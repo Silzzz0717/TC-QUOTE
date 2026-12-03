@@ -63,3 +63,17 @@ test('本机网页 API 保存、重启、筛选数据源及备份恢复', async 
     assert.equal(readFileSync(oldQuotePdf.path).subarray(0, 5).toString(), '%PDF-');
   } finally { await app?.close(); rmSync(dataDir, { recursive: true, force: true }); }
 });
+
+test('保存报价时同名代理忽略大小写并沿用首次录入的名称', async () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'quote-agent-name-'));
+  const app = await createServer({ dataDir, distDir: join(process.cwd(), 'dist/web') });
+  try {
+    const first = await app.inject({ method: 'POST', url: '/api/quotes', headers: host, payload: { ...quote, name: 'STAR' } });
+    assert.equal(first.statusCode, 200);
+    const second = await app.inject({ method: 'POST', url: '/api/quotes', headers: host, payload: { ...quote, name: '  Star  ' } });
+    assert.equal(second.statusCode, 200);
+    assert.equal(second.json().name, 'STAR');
+    const third = await app.inject({ method: 'POST', url: '/api/quotes', headers: host, payload: { ...quote, name: 'Another Agent' } });
+    assert.equal(third.json().name, 'Another Agent');
+  } finally { await app.close(); rmSync(dataDir, { recursive: true, force: true }); }
+});
