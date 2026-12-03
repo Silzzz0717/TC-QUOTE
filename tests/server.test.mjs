@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from '../server/app.mjs';
@@ -18,7 +18,10 @@ test('本机网页 API 保存、重启、筛选数据源及备份恢复', async 
   try {
     app = await createServer(options);
     assert.equal((await call('GET', '/')).statusCode, 200);
-    assert.match((await call('GET', '/')).body, /Quote Studio/);
+    assert.match((await call('GET', '/')).body, /TC International Logistics/);
+    const logoFile = readdirSync(join(options.distDir, 'assets')).find(name => /^tc-international-logo-.*\.png$/.test(name));
+    assert.ok(logoFile, '构建产物包含公司 logo');
+    assert.equal((await call('GET', `/assets/${logoFile}`)).statusCode, 200);
     assert.equal((await call('GET', '/api/rate')).json().usdCad, '1.40');
     assert.equal((await call('POST', '/api/quotes', { ...quote, name: '' })).statusCode, 400);
     const saved = (await call('POST', '/api/quotes', quote)).json();

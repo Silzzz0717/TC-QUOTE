@@ -21,6 +21,8 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
   vi.stubGlobal('print', print);
   const wrapper = mount(App);
   await flushPromises();
+  expect(wrapper.find('.brand-logo').attributes('src')).toContain('tc-international-logo.png');
+  expect(wrapper.find('.brand-logo').attributes('alt')).toBe('TC International Logistics');
   await wrapper.find('.page-heading .primary').trigger('click');
   await flushPromises();
   const fields = wrapper.findAll('.form-grid input');
@@ -35,6 +37,8 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
   await wrapper.find('.form-actions .primary').trigger('click');
   await flushPromises();
   expect(wrapper.text()).toContain('内部报价存档');
+  expect(wrapper.find('.document-logo').attributes('src')).toBe(wrapper.find('.brand-logo').attributes('src'));
+  expect(wrapper.text()).not.toContain('预留位置');
   expect(wrapper.text()).toContain('预计利润');
   expect(wrapper.text()).toContain('运费');
   await wrapper.find('.outcome-choice.won').trigger('click');
