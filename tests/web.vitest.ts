@@ -28,8 +28,10 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
   expect(wrapper.findAll('th').some(cell => cell.text() === '报价日期')).toBe(true);
   expect(wrapper.find('.brand-logo').attributes('src')).toContain('tc-international-logo.png');
   expect(wrapper.find('.brand-logo').attributes('alt')).toBe('TC International Logistics');
+  expect(wrapper.find('.sidebar-bottom').exists()).toBe(false);
   await wrapper.find('.page-heading .primary').trigger('click');
   await flushPromises();
+  expect(wrapper.find('.form-grid').text()).not.toContain('有效期');
   expect(wrapper.find('.rate-source').exists()).toBe(false);
   expect(wrapper.find('.summary-card p').exists()).toBe(false);
   expect(wrapper.find('.summary-margin strong').exists()).toBe(true);
@@ -51,7 +53,9 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
   expect(wrapper.find('.outcome-toolbar p').exists()).toBe(false);
   expect(wrapper.find('.document-code-number small').text()).toBe('报价编号');
   expect(wrapper.find('.document-code-number strong').text()).toBe('2026120101');
-  expect(wrapper.findAll('.document-charges > .detail-block').map(block => block.find('h3').text())).toEqual(['成本明细', '报出价格明细']);
+  expect(wrapper.findAll('.document-grid > div')).toHaveLength(3);
+  expect(wrapper.find('.document-grid').text()).not.toContain('有效期');
+  expect(wrapper.findAll('.document-charges > .detail-block').map(block => block.find('h3').text())).toEqual(['成本明细', '报价明细']);
   expect(wrapper.find('.document-route').text()).toBe('YVR→LAX');
   expect(wrapper.find('.document-totals .margin-highlight').text()).toContain('利润率');
   expect(wrapper.find('.document-totals .total-highlight').text()).toContain('预计利润');
