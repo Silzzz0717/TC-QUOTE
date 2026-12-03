@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { homedir, platform } from 'node:os';
 import { QuoteStore } from '../src/store.mjs';
 import { fetchUsdCad } from '../src/rate.mjs';
+import { quotePdf } from './pdf.mjs';
 
 export function defaultDataDir() {
   if (platform() === 'darwin') return join(homedir(), 'Library', 'Application Support', 'Quote Studio Web');
@@ -33,6 +34,12 @@ export async function createServer({ dataDir = defaultDataDir(), distDir = join(
     return store.setOutcome(request.params.id, request.body.outcome);
   });
   server.get('/api/rate', () => rateFetcher());
+  server.get('/api/quotes/:id/pdf', async (request, reply) => {
+    const quote = store.get(request.params.id);
+    if (!quote) return reply.code(404).send({ error: '报价不存在' });
+    const pdf = await quotePdf(quote);
+    return reply.type('application/pdf').header('Content-Disposition', `attachment; filename="${quote.code}.pdf"`).send(pdf);
+  });
   server.get('/api/backup', () => store.exportBackup());
   server.post('/api/backup/restore', async request => {
     store.validateBackup(request.body);

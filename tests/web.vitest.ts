@@ -17,8 +17,6 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
     else throw new Error(`Unexpected request: ${path}`);
     return { ok: true, json: async () => body };
   }));
-  const print = vi.fn();
-  vi.stubGlobal('print', print);
   const wrapper = mount(App);
   await flushPromises();
   expect(wrapper.find('.topbar').text()).toBe('工作台 › 报价记录');
@@ -31,6 +29,9 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
   expect(wrapper.find('.sidebar-bottom').exists()).toBe(false);
   await wrapper.find('.page-heading .primary').trigger('click');
   await flushPromises();
+  expect(wrapper.find('.feedback[role="status"]').exists()).toBe(false);
+  expect(wrapper.find('.form-heading p').exists()).toBe(false);
+  expect(wrapper.findAll('.form-main .form-panel')[1].find('.panel-head p').exists()).toBe(false);
   expect(wrapper.find('.form-grid').text()).not.toContain('有效期');
   expect(wrapper.find('.rate-source').exists()).toBe(false);
   expect(wrapper.find('.summary-card p').exists()).toBe(false);
@@ -66,8 +67,8 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
   await wrapper.find('.outcome-choice.won').trigger('click');
   await flushPromises();
   expect(wrapper.find('.document .outcome-tag').text()).toBe('已成交');
-  await wrapper.find('.detail-heading .primary').trigger('click');
-  expect(print).toHaveBeenCalledOnce();
+  expect(wrapper.find('.detail-heading a.primary').attributes('href')).toBe('/api/quotes/q1/pdf');
+  expect(wrapper.find('.detail-heading a.primary').attributes('download')).toBe('2026120101.pdf');
   await wrapper.find('.detail-heading .subtle').trigger('click');
   expect(wrapper.text()).toContain('编辑报价');
   wrapper.unmount();

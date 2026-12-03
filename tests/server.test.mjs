@@ -26,6 +26,13 @@ test('本机网页 API 保存、重启、筛选数据源及备份恢复', async 
     assert.equal((await call('POST', '/api/quotes', { ...quote, name: '' })).statusCode, 400);
     const saved = (await call('POST', '/api/quotes', quote)).json();
     assert.equal(saved.code, '2026120101');
+    const pdf = await call('GET', `/api/quotes/${saved.id}/pdf`);
+    assert.equal(pdf.statusCode, 200);
+    assert.match(pdf.headers['content-type'], /application\/pdf/);
+    assert.match(pdf.headers['content-disposition'], /attachment; filename="2026120101.pdf"/);
+    assert.equal(pdf.rawPayload.subarray(0, 5).toString(), '%PDF-');
+    assert.ok(pdf.rawPayload.length > 1000);
+    assert.equal((await call('GET', '/api/quotes/missing/pdf')).statusCode, 404);
     assert.equal((await call('POST', '/api/quotes', quote)).json().code, '2026120102');
     assert.equal((await call('PATCH', `/api/quotes/${saved.id}/outcome`, {})).statusCode, 400);
     assert.equal((await call('PATCH', `/api/quotes/${saved.id}/outcome`, { outcome: 'won' })).json().outcome, 'won');
