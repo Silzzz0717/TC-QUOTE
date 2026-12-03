@@ -1,8 +1,25 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import { readFileSync } from 'node:fs';
 import App from '../web/App.vue';
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+it('成本与报价的币种、金额使用等宽列，控件与标签间距一致', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => [] })));
+  const wrapper = mount(App);
+  await flushPromises();
+  await wrapper.find('.page-heading .primary').trigger('click');
+  expect(wrapper.findAll('.line-amounts')).toHaveLength(2);
+  expect(wrapper.findAll('.line-amounts').map(row => row.findAll('label').map(label => label.element.firstChild?.textContent?.trim()))).toEqual([
+    ['币种', '整票金额'], ['币种', '整票金额'],
+  ]);
+  const css = readFileSync('styles.css', 'utf8');
+  expect(css).toMatch(/\.charges-grid \.line-amounts\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  expect(css).toMatch(/\.charges-grid \.line-row \.mobile-label input,\.charges-grid \.line-row \.mobile-label select\{margin-top:6px\}/);
+  expect(css).toMatch(/\.charges-grid \.line-amounts select,\.charges-grid \.line-amounts input\{height:42px\}/);
+  wrapper.unmount();
+});
 
 it('网页可新建报价、查看内部存档、标记成交并保存 PDF', async () => {
   const quotes: any[] = [];
