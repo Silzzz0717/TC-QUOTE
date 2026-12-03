@@ -4,7 +4,11 @@ setopt NO_BG_NICE
 cd "${0:A:h}"
 
 codex_node="$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node"
-if [[ -x "$codex_node" ]]; then
+if [[ -x /opt/homebrew/bin/node ]]; then
+  node_bin=/opt/homebrew/bin/node
+elif [[ -x /usr/local/bin/node ]]; then
+  node_bin=/usr/local/bin/node
+elif [[ -x "$codex_node" ]]; then
   node_bin="$codex_node"
 elif command -v node >/dev/null 2>&1; then
   node_bin="$(command -v node)"

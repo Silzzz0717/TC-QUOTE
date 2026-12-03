@@ -18,6 +18,15 @@ test('开发启动脚本可双击运行且不依赖 pnpm', () => {
   assert.equal(result.status, 0, result.stderr);
 });
 
+test('安装本机 Node.js 后启动脚本不依赖 Codex 缓存', () => {
+  if (!existsSync('/opt/homebrew/bin/node')) return;
+  const home = mkdtempSync(join(tmpdir(), 'quote-node-home-'));
+  try {
+    const result = spawnSync('./start.command', { env: { ...process.env, HOME: home, PATH: '/usr/bin:/bin', QUOTE_STUDIO_CHECK_ONLY: '1' }, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
 test('普通启动脚本在服务已运行时直接打开网页', () => {
   const dir = mkdtempSync(join(tmpdir(), 'quote-launch-'));
   try {
