@@ -4,19 +4,23 @@ import App from '../web/App.vue';
 
 afterEach(() => vi.restoreAllMocks());
 
-it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打印', async () => {
+it('网页可新建报价、查看内部存档、标记成交并保存 PDF', async () => {
   const quotes: any[] = [];
   vi.stubGlobal('fetch', vi.fn(async (path: string, options: any = {}) => {
     let body: any;
     if (path === '/api/rate') body = { usdCad: '1.38', date: '2026-12-01', source: 'Valet' };
     else if (path === '/api/quotes' && options.method === 'POST') {
+      expect(options.headers.get('Content-Type')).toBe('application/json');
       body = { ...JSON.parse(options.body), id: 'q1', code: '2026120101' };
       quotes.splice(0, quotes.length, body);
     } else if (path === '/api/quotes') body = quotes;
-    else if (path === '/api/quotes/q1/pdf/save') body = { saved: true, path: '/Users/test/Documents/My Quote.pdf' };
+    else if (path === '/api/quotes/q1/pdf/save') {
+      if (options.headers.has('Content-Type') && options.body == null) body = { error: "Body cannot be empty when content-type is set to 'application/json'" };
+      else body = { saved: true, path: '/Users/test/Documents/My Quote.pdf' };
+    }
     else if (path.endsWith('/outcome')) { quotes[0].outcome = JSON.parse(options.body).outcome; body = quotes[0]; }
     else throw new Error(`Unexpected request: ${path}`);
-    return { ok: true, json: async () => body };
+    return { ok: !body.error, json: async () => body };
   }));
   const wrapper = mount(App);
   await flushPromises();
@@ -71,6 +75,9 @@ it('网页可新建报价、查看内部存档、标记成交并打开 PDF 打�
   await wrapper.find('.detail-heading .primary').trigger('click');
   await flushPromises();
   expect(fetch).toHaveBeenCalledWith('/api/quotes/q1/pdf/save', expect.objectContaining({ method: 'POST' }));
+  const pdfRequest = vi.mocked(fetch).mock.calls.find(([path]) => path === '/api/quotes/q1/pdf/save');
+  expect(pdfRequest?.[1]?.headers).toBeInstanceOf(Headers);
+  expect((pdfRequest?.[1]?.headers as Headers).has('Content-Type')).toBe(false);
   expect(wrapper.find('[role="status"]').text()).toContain('My Quote.pdf');
   await wrapper.find('.detail-heading .subtle').trigger('click');
   expect(wrapper.text()).toContain('编辑报价');
