@@ -72,6 +72,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .filters { flex-wrap: wrap; }
 .filters .search-box { min-width: 220px; }
+.agent-field > label { display: block; font-size: 12px; font-weight: 700; color: #526c77; margin-bottom: 8px; }
+.agent-combobox { position: relative; }
+.agent-combobox input { padding-right: 42px; }
+.agent-toggle { position: absolute; top: 0; right: 0; width: 42px; height: 42px; border: 0; background: transparent; color: #526c77; font-size: 20px; }
+.agent-options { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; max-height: 240px; overflow-y: auto; background: #fff; border: 1px solid #e7dddd; border-radius: 8px; box-shadow: 0 12px 24px #3c252921; padding: 4px; }
+.agent-option { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 5px; background: #fff; color: #243f4b; text-align: left; font-size: 13px; }
+.agent-option:hover, .agent-option:focus-visible, .agent-option.active { background: var(--brand-soft); color: var(--brand-dark); }
+.agent-empty { padding: 10px 12px; color: #8ca0a8; font-size: 12px; }
 
 @media (max-width: 900px) {
   .brand-logo { display: none; }

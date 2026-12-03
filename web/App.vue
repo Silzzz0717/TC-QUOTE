@@ -10,6 +10,7 @@ const line = (currency = 'USD'): Line => ({ id: crypto.randomUUID(), category: '
 const blank = (): Quote => ({ name: '', quoteDate: localDate(), mode: '海运', origin: '', destination: '', validUntil: '', notes: '', currency: 'USD', outcome: null, rate: { usdCad: '', date: localDate(), source: '手动' }, costs: [line()], prices: [line()] });
 const quotes = ref<Quote[]>([]), draft = ref<Quote>(blank()), view = ref<'list' | 'form' | 'detail'>('list');
 const selectedId = ref(''), search = ref(''), agentFilter = ref(''), modeFilter = ref(''), outcomeFilter = ref('');
+const agentOpen = ref(false), agentShowAll = ref(false), agentActiveIndex = ref(-1);
 const error = ref(''), notice = ref(''), rateLoading = ref(false), pdfSaving = ref(false);
 const backupInput = ref<HTMLInputElement | null>(null);
 const selected = computed(() => quotes.value.find(q => q.id === selectedId.value));
@@ -17,6 +18,10 @@ const agents = computed(() => {
   const names = new Map<string, string>();
   for (const q of quotes.value) if (!names.has(agentNameKey(q.name))) names.set(agentNameKey(q.name), q.name.trim());
   return [...names.values()].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+});
+const suggestedAgents = computed(() => {
+  const needle = agentShowAll.value ? '' : agentNameKey(draft.value.name);
+  return agents.value.filter(name => agentNameKey(name).includes(needle));
 });
 const filtered = computed(() => quotes.value.filter(q => {
   const needle = search.value.trim().toLocaleLowerCase();
@@ -35,12 +40,40 @@ async function refresh() {
   if (agentFilter.value && !agents.value.some(name => agentNameKey(name) === agentNameKey(agentFilter.value))) agentFilter.value = '';
 }
 async function rate() { rateLoading.value = true; clearMessage(); try { draft.value.rate = await api.fetchRate(); } catch { notice.value = '无法获取实时汇率，请手动填写 USD/CAD 汇率和日期'; draft.value.rate.source = '手动'; } finally { rateLoading.value = false; } }
-function newQuote() { clearMessage(); draft.value = blank(); view.value = 'form'; void rate(); }
-function editQuote(q: Quote) { clearMessage(); draft.value = structuredClone(toRaw(q)); view.value = 'form'; }
+function newQuote() { clearMessage(); agentOpen.value = false; draft.value = blank(); view.value = 'form'; void rate(); }
+function editQuote(q: Quote) { clearMessage(); agentOpen.value = false; draft.value = structuredClone(toRaw(q)); view.value = 'form'; }
 function detail(q: Quote) { clearMessage(); selectedId.value = q.id || ''; view.value = 'detail'; }
 function list() { clearMessage(); view.value = 'list'; }
 function currencyChanged() { for (const item of draft.value.prices) item.currency = draft.value.currency; }
 function normalizeAgent() { draft.value.name = canonicalAgentName(draft.value.name, agents.value); }
+function chooseAgent(name: string) { draft.value.name = name; agentOpen.value = false; agentActiveIndex.value = -1; }
+function toggleAgents() {
+  const close = agentOpen.value && agentShowAll.value;
+  agentShowAll.value = true;
+  agentActiveIndex.value = -1;
+  agentOpen.value = !close;
+}
+function onAgentInput() { agentShowAll.value = false; agentActiveIndex.value = -1; agentOpen.value = true; }
+function onAgentFocusOut(event: FocusEvent) {
+  if ((event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) return;
+  agentOpen.value = false;
+  agentActiveIndex.value = -1;
+  normalizeAgent();
+}
+function onAgentKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') { agentOpen.value = false; agentActiveIndex.value = -1; return; }
+  if (event.key === 'Enter' && agentOpen.value && agentActiveIndex.value >= 0) {
+    event.preventDefault();
+    chooseAgent(suggestedAgents.value[agentActiveIndex.value]);
+    return;
+  }
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  event.preventDefault();
+  agentOpen.value = true;
+  if (!suggestedAgents.value.length) return;
+  const step = event.key === 'ArrowDown' ? 1 : -1;
+  agentActiveIndex.value = (agentActiveIndex.value + step + suggestedAgents.value.length) % suggestedAgents.value.length;
+}
 function addLine(side: 'costs' | 'prices') { draft.value[side].push(line(side === 'prices' ? draft.value.currency : 'USD')); }
 function removeLine(side: 'costs' | 'prices', index: number) { if (draft.value[side].length > 1) draft.value[side].splice(index, 1); }
 async function save() { clearMessage(); normalizeAgent(); try { const saved = await api.save(draft.value); await refresh(); detail(saved); notice.value = '报价已保存'; } catch (e: any) { error.value = e.message || '保存失败'; } }
@@ -68,7 +101,7 @@ onMounted(async () => { try { await refresh(); } catch (e: any) { error.value = 
           <div class="filters"><label class="search-box"><span>⌕</span><input v-model="search" placeholder="搜索代理、编号或路线"></label><label class="select-wrap filter-select"><select v-model="agentFilter" aria-label="筛选代理"><option value="">全部代理</option><option v-for="agent in agents" :key="agent" :value="agent">{{ agent }}</option></select></label><label class="select-wrap filter-select"><select v-model="modeFilter"><option value="">全部运输方式</option><option>海运</option><option>空运</option><option>陆运</option></select></label><label class="select-wrap filter-select"><select v-model="outcomeFilter"><option value="">全部成交结果</option><option value="pending">待标记</option><option value="won">已成交</option><option value="lost">未成交</option></select></label></div>
           <div class="table-scroll"><table><thead><tr><th>报价编号</th><th>代理</th><th>路线</th><th>运输方式</th><th>报价日期</th><th>成交结果</th><th></th></tr></thead><tbody><tr v-for="q in filtered" :key="q.id"><td><button class="record-link" @click="detail(q)">{{ q.code }}</button></td><td>{{ q.name }}</td><td>{{ q.origin }} → {{ q.destination }}</td><td>{{ q.mode }}</td><td>{{ q.quoteDate }}</td><td><span class="outcome-tag" :class="statusClass(q.outcome)">{{ status(q.outcome) }}</span></td><td><button class="row-open" @click="detail(q)">›</button></td></tr><tr v-if="!filtered.length"><td colspan="7" class="empty">暂无符合条件的报价</td></tr></tbody></table></div></section></template>
       <template v-else-if="view==='form'"><button class="back-button no-print" @click="draft.id && selected ? detail(selected) : list()">← 返回</button><div class="page-heading form-heading"><div><div class="eyebrow">QUOTE EDITOR</div><h1>{{ draft.id ? '编辑报价' : '新建报价' }}</h1></div></div>
-        <div class="form-layout"><div class="form-main"><section class="panel form-panel"><div class="panel-head"><h2>基本信息</h2></div><div class="form-grid"><label class="field"><span>代理 *</span><input v-model="draft.name" list="known-agents" autocomplete="off" maxlength="120" @blur="normalizeAgent"><datalist id="known-agents"><option v-for="agent in agents" :key="agent" :value="agent"></option></datalist></label><label class="field"><span>报价日期 *</span><input v-model="draft.quoteDate" type="date"></label><label class="field"><span>运输方式 *</span><select v-model="draft.mode"><option>海运</option><option>空运</option><option>陆运</option></select></label><label class="field"><span>报价币种 *</span><select v-model="draft.currency" @change="currencyChanged"><option>USD</option><option>CAD</option></select></label><label class="field"><span>起运地 *</span><input v-model="draft.origin" maxlength="100"></label><label class="field"><span>目的地 *</span><input v-model="draft.destination" maxlength="100"></label></div><label class="field notes-field"><span>备注</span><textarea v-model="draft.notes" rows="3"></textarea></label></section>
+        <div class="form-layout"><div class="form-main"><section class="panel form-panel"><div class="panel-head"><h2>基本信息</h2></div><div class="form-grid"><div class="field agent-field"><label for="agent-name">代理 *</label><div class="agent-combobox" @focusout="onAgentFocusOut"><input id="agent-name" v-model="draft.name" role="combobox" aria-autocomplete="list" aria-controls="agent-options" :aria-expanded="agentOpen" :aria-activedescendant="agentOpen && agentActiveIndex >= 0 ? `agent-option-${agentActiveIndex}` : undefined" autocomplete="off" maxlength="120" @focus="agentOpen = true" @input="onAgentInput" @keydown="onAgentKeydown"><button class="agent-toggle" type="button" aria-label="显示已录入代理" :aria-expanded="agentOpen" @click="toggleAgents">⌄</button><div v-if="agentOpen" id="agent-options" class="agent-options" role="listbox"><button v-for="(agent, index) in suggestedAgents" :id="`agent-option-${index}`" :key="agent" class="agent-option" :class="{ active: index === agentActiveIndex }" type="button" role="option" :aria-selected="index === agentActiveIndex" @mousedown.prevent @click="chooseAgent(agent)">{{ agent }}</button><div v-if="!suggestedAgents.length" class="agent-empty">{{ agents.length ? '没有匹配的代理' : '暂无已录入的代理' }}</div></div></div></div><label class="field"><span>报价日期 *</span><input v-model="draft.quoteDate" type="date"></label><label class="field"><span>运输方式 *</span><select v-model="draft.mode"><option>海运</option><option>空运</option><option>陆运</option></select></label><label class="field"><span>报价币种 *</span><select v-model="draft.currency" @change="currencyChanged"><option>USD</option><option>CAD</option></select></label><label class="field"><span>起运地 *</span><input v-model="draft.origin" maxlength="100"></label><label class="field"><span>目的地 *</span><input v-model="draft.destination" maxlength="100"></label></div><label class="field notes-field"><span>备注</span><textarea v-model="draft.notes" rows="3"></textarea></label></section>
           <div class="charges-grid"><section v-for="side in (['costs','prices'] as const)" :key="side" class="panel line-panel"><div class="panel-head"><div><h2>{{ side==='costs' ? '成本' : '报出价格' }}</h2><p>{{ side==='costs' ? '可分别使用 USD 或 CAD' : `统一使用 ${draft.currency}` }}</p></div><button class="text-button" @click="addLine(side)">＋ 添加</button></div><div v-for="(item,i) in draft[side]" :key="item.id" class="line-row"><div class="line-row-top"><span>费用 {{ i+1 }}</span><button class="remove-line" :disabled="draft[side].length===1" @click="removeLine(side,i)">×</button></div><label class="mobile-label">类目<input v-model="item.category" maxlength="100" placeholder="如海运费"></label><div class="line-amounts"><label class="mobile-label">币种<select v-model="item.currency" :disabled="side==='prices'"><option>USD</option><option>CAD</option></select></label><label class="mobile-label">整票金额<input v-model="item.amount" type="number" min="0" step="0.01" placeholder="0.00"></label></div></div></section></div>
           <section class="panel form-panel"><div class="panel-head"><h2>汇率快照</h2><button class="text-button" :disabled="rateLoading" @click="rate">{{ rateLoading ? '获取中…' : '获取最新汇率' }}</button></div><div class="form-grid"><label class="field"><span>USD/CAD *</span><input v-model="draft.rate.usdCad" type="number" min="0.00000001" step="any" @input="draft.rate.source='手动'"></label><label class="field"><span>汇率日期 *</span><input v-model="draft.rate.date" type="date" @change="draft.rate.source='手动'"></label></div></section><div class="form-actions"><button class="button subtle" @click="list">取消</button><button class="button primary" @click="save">保存报价</button></div></div>
           <aside class="summary-column"><div class="summary-card"><div class="summary-kicker">PROFIT PREVIEW</div><h2>预计利润</h2><div class="summary-route">{{ draft.origin || '起运地' }} <span>→</span> {{ draft.destination || '目的地' }}</div><div class="summary-divider"></div><div class="summary-row"><span>售价总额</span><strong>{{ preview ? money(preview.price,draft.currency) : '—' }}</strong></div><div class="summary-row"><span>成本总额</span><strong>{{ preview ? money(preview.cost,draft.currency) : '—' }}</strong></div><div class="summary-divider"></div><div class="summary-profit"><span>预计利润</span><strong>{{ preview ? money(preview.profit,draft.currency) : '—' }}</strong></div><div class="summary-margin"><span>利润率</span><strong>{{ preview?.margin === null || !preview ? '—' : `${preview.margin}%` }}</strong></div></div></aside></div></template>
