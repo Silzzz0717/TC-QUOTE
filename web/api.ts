@@ -10,6 +10,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 export const api = {
   list: () => request<any[]>('/quotes'),
   save: (quote: any) => request<any>('/quotes', { method: 'POST', body: JSON.stringify(quote) }),
+  deleteQuote: (id: string) => request<{ deleted: boolean }>(`/quotes/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   outcome: (id: string, value: string | null) => request<any>(`/quotes/${encodeURIComponent(id)}/outcome`, { method: 'PATCH', body: JSON.stringify({ outcome: value }) }),
   fetchRate: () => request<any>('/rate'),
   savePdf: (id: string) => request<{ saved: boolean; path?: string }>(`/quotes/${encodeURIComponent(id)}/pdf/save`, { method: 'POST' }),

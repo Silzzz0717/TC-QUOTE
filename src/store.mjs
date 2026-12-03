@@ -42,6 +42,7 @@ export class QuoteStore {
         this.db.pragma('user_version = 2');
       })();
     }
+    this.db.exec('CREATE TABLE IF NOT EXISTS retired_quote_codes (code TEXT PRIMARY KEY)');
   }
 
   close() { this.db.close(); }
@@ -68,7 +69,7 @@ export class QuoteStore {
       const current = input.id ? this.get(input.id) : null;
       if (input.id && !current) throw new Error('要编辑的报价不存在');
       const id = current?.id ?? randomUUID();
-      const code = current?.code ?? quoteCode(input, this.db.prepare('SELECT code FROM quotes').all().map(x => x.code));
+      const code = current?.code ?? quoteCode(input, this.db.prepare('SELECT code FROM quotes UNION SELECT code FROM retired_quote_codes').all().map(x => x.code));
       const name = canonicalAgentName(input.name, this.db.prepare('SELECT name FROM quotes ORDER BY quote_date DESC, created_at DESC, id').all().map(row => row.name));
       const now = new Date().toISOString();
       this.db.prepare(`INSERT INTO quotes (id, code, name, quote_date, mode, origin, destination, valid_until, notes, currency, outcome, rate, rate_date, rate_source, created_at, updated_at)
@@ -95,6 +96,16 @@ export class QuoteStore {
     const result = this.db.prepare('UPDATE quotes SET outcome = ?, updated_at = ? WHERE id = ?').run(outcome, new Date().toISOString(), id);
     if (!result.changes) throw new Error('报价不存在');
     return this.get(id);
+  }
+
+  delete(id) {
+    const quote = this.get(id);
+    if (!quote) return false;
+    this.db.transaction(() => {
+      this.db.prepare('INSERT OR IGNORE INTO retired_quote_codes (code) VALUES (?)').run(quote.code);
+      this.db.prepare('DELETE FROM quotes WHERE id = ?').run(id);
+    })();
+    return true;
   }
 
   exportBackup() { return { format: 'freight-quotes-backup', version: SCHEMA_VERSION, exportedAt: new Date().toISOString(), quotes: this.list() }; }

@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import App from '../web/App.vue';
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it('网页可新建报价、查看内部存档、标记成交并保存 PDF', async () => {
   const quotes: any[] = [];
@@ -158,5 +158,42 @@ it('新建报价提示已有代理，并将不同大小写的输入保存为同�
   await flushPromises();
   expect(submittedName).toBe('STAR');
   expect(wrapper.find('.document-grid').text()).toContain('STAR');
+  wrapper.unmount();
+});
+
+it('报价详情须确认后才删除，成功后返回列表', async () => {
+  const records: any[] = [{
+    id: 'quote-1', code: '2026120201', name: 'STAR', quoteDate: '2026-12-02', mode: '海运',
+    origin: 'YVR', destination: 'LAX', validUntil: '', notes: '', currency: 'USD', outcome: null,
+    rate: { usdCad: '1.38', date: '2026-12-02', source: '手动' },
+    costs: [{ id: 'cost-1', category: '运费', currency: 'USD', amount: '100' }],
+    prices: [{ id: 'price-1', category: '运费', currency: 'USD', amount: '200' }],
+  }];
+  const confirmDelete = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+  vi.stubGlobal('confirm', confirmDelete);
+  vi.stubGlobal('fetch', vi.fn(async (path: string, options: any = {}) => {
+    if (path === '/api/quotes' && !options.method) return { ok: true, json: async () => [...records] };
+    if (path === '/api/quotes/quote-1' && options.method === 'DELETE') {
+      records.splice(0, 1);
+      return { ok: true, json: async () => ({ deleted: true }) };
+    }
+    throw new Error(`Unexpected request: ${path}`);
+  }));
+  const wrapper = mount(App);
+  await flushPromises();
+  await wrapper.find('select[aria-label="筛选代理"]').setValue('STAR');
+  await wrapper.find('.record-link').trigger('click');
+  await wrapper.find('.detail-heading .danger').trigger('click');
+  expect(confirmDelete).toHaveBeenCalledWith('确定删除报价 2026120201？删除后无法恢复。');
+  expect(wrapper.find('.detail-heading h1').text()).toBe('报价详情');
+  expect(vi.mocked(fetch).mock.calls.filter(([path]) => path === '/api/quotes/quote-1')).toHaveLength(0);
+
+  await wrapper.find('.detail-heading .danger').trigger('click');
+  await flushPromises();
+  expect(fetch).toHaveBeenCalledWith('/api/quotes/quote-1', expect.objectContaining({ method: 'DELETE' }));
+  expect(wrapper.find('.page-heading h1').text()).toBe('报价记录');
+  expect(wrapper.find('.empty').text()).toBe('暂无符合条件的报价');
+  expect((wrapper.find('select[aria-label="筛选代理"]').element as HTMLSelectElement).value).toBe('');
+  expect(wrapper.find('[role="status"]').text()).toContain('报价 2026120201 已删除');
   wrapper.unmount();
 });

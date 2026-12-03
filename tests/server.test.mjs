@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import Database from 'better-sqlite3';
 import { createServer } from '../server/app.mjs';
 import { savePdfWithDialog } from '../server/save-pdf.mjs';
 
@@ -76,4 +77,31 @@ test('保存报价时同名代理忽略大小写并沿用首次录入的名称',
     const third = await app.inject({ method: 'POST', url: '/api/quotes', headers: host, payload: { ...quote, name: 'Another Agent' } });
     assert.equal(third.json().name, 'Another Agent');
   } finally { await app.close(); rmSync(dataDir, { recursive: true, force: true }); }
+});
+
+test('删除报价及费用明细，重启后新报价不复用已删除编号', async () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'quote-delete-'));
+  const options = { dataDir, distDir: join(process.cwd(), 'dist/web') };
+  let app;
+  try {
+    app = await createServer(options);
+    const first = (await app.inject({ method: 'POST', url: '/api/quotes', headers: host, payload: quote })).json();
+    const second = (await app.inject({ method: 'POST', url: '/api/quotes', headers: host, payload: quote })).json();
+    assert.equal(first.code, '2026120101');
+    assert.equal(second.code, '2026120102');
+    const deleted = await app.inject({ method: 'DELETE', url: `/api/quotes/${second.id}`, headers: host });
+    assert.equal(deleted.statusCode, 200);
+    assert.deepEqual(deleted.json(), { deleted: true });
+    assert.equal((await app.inject({ method: 'DELETE', url: `/api/quotes/${second.id}`, headers: host })).statusCode, 404);
+    assert.deepEqual((await app.inject({ method: 'GET', url: '/api/quotes', headers: host })).json().map(q => q.id), [first.id]);
+    assert.equal((await app.inject({ method: 'GET', url: `/api/quotes/${second.id}/pdf`, headers: host })).statusCode, 404);
+    await app.close();
+    app = undefined;
+    const db = new Database(join(dataDir, 'quotes.sqlite'), { readonly: true });
+    try { assert.equal(db.prepare('SELECT COUNT(*) AS count FROM lines WHERE quote_id = ?').get(second.id).count, 0); }
+    finally { db.close(); }
+    app = await createServer(options);
+    const third = (await app.inject({ method: 'POST', url: '/api/quotes', headers: host, payload: quote })).json();
+    assert.equal(third.code, '2026120103');
+  } finally { await app?.close(); rmSync(dataDir, { recursive: true, force: true }); }
 });

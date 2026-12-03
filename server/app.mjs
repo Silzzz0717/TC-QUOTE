@@ -30,6 +30,10 @@ export async function createServer({ dataDir = defaultDataDir(), distDir = join(
   });
   server.get('/api/quotes', () => store.list());
   server.post('/api/quotes', request => store.save(request.body));
+  server.delete('/api/quotes/:id', (request, reply) => {
+    if (!store.delete(request.params.id)) return reply.code(404).send({ error: '报价不存在' });
+    return { deleted: true };
+  });
   server.patch('/api/quotes/:id/outcome', request => {
     if (!request.body || !Object.hasOwn(request.body, 'outcome')) throw new Error('缺少成交结果');
     return store.setOutcome(request.params.id, request.body.outcome);
