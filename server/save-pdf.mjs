@@ -11,8 +11,16 @@ async function choosePath(defaultName) {
   return stdout.trim();
 }
 
-export async function savePdfWithDialog(pdf, code, picker = choosePath) {
-  const selected = await picker(`${code}.pdf`);
+function filenamePart(value) {
+  return String(value).trim().replace(/[\\/:*?"<>|\x00-\x1f\x7f]/g, '-').replace(/\s+/g, ' ').replace(/[. ]+$/g, '');
+}
+
+export function pdfFilename(quote) {
+  return `${filenamePart(quote.code)}_${filenamePart(quote.name)}_${filenamePart(quote.origin)}-${filenamePart(quote.destination)}.pdf`;
+}
+
+export async function savePdfWithDialog(pdf, quote, picker = choosePath) {
+  const selected = await picker(pdfFilename(quote));
   if (!selected) return { saved: false };
   const path = selected.toLowerCase().endsWith('.pdf') ? selected : `${selected}.pdf`;
   await writeFile(path, pdf);

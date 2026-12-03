@@ -13,7 +13,8 @@ const quote = { name: 'Test Agent', quoteDate: '2026-12-01', mode: '海运', ori
 
 test('本机网页 API 保存、重启、筛选数据源及备份恢复', async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'quote-web-'));
-  const options = { dataDir, distDir: join(process.cwd(), 'dist/web'), rateFetcher: async () => ({ usdCad: '1.40', date: '2026-12-01', source: 'Valet' }), pdfSaver: (pdf, code) => savePdfWithDialog(pdf, code, async () => join(dataDir, 'Custom Quote')) };
+  const suggestedNames = [];
+  const options = { dataDir, distDir: join(process.cwd(), 'dist/web'), rateFetcher: async () => ({ usdCad: '1.40', date: '2026-12-01', source: 'Valet' }), pdfSaver: (pdf, savedQuote) => savePdfWithDialog(pdf, savedQuote, async name => { suggestedNames.push(name); return join(dataDir, 'Custom Quote'); }) };
   let app;
   const call = (method, url, payload, headers = host) => app.inject({ method, url, headers, payload });
   try {
@@ -31,10 +32,12 @@ test('本机网页 API 保存、重启、筛选数据源及备份恢复', async 
     assert.equal(pdf.statusCode, 200);
     assert.match(pdf.headers['content-type'], /application\/pdf/);
     assert.match(pdf.headers['content-disposition'], /attachment; filename="2026120101.pdf"/);
+    assert.match(pdf.headers['content-disposition'], /filename\*=UTF-8''2026120101_Test%20Agent_YVR-LAX\.pdf/);
     assert.equal(pdf.rawPayload.subarray(0, 5).toString(), '%PDF-');
     assert.ok(pdf.rawPayload.length > 1000);
     const savedPdf = (await call('POST', `/api/quotes/${saved.id}/pdf/save`)).json();
     assert.deepEqual(savedPdf, { saved: true, path: join(dataDir, 'Custom Quote.pdf') });
+    assert.equal(suggestedNames.at(-1), '2026120101_Test Agent_YVR-LAX.pdf');
     assert.equal(readFileSync(savedPdf.path).subarray(0, 5).toString(), '%PDF-');
     assert.equal((await call('POST', '/api/quotes/missing/pdf/save')).statusCode, 404);
     assert.equal((await call('GET', '/api/quotes/missing/pdf')).statusCode, 404);
@@ -56,6 +59,7 @@ test('本机网页 API 保存、重启、筛选数据源及备份恢复', async 
     assert.equal(restored.find(q => q.id === saved.id).rate.usdCad, '1.38');
     const oldQuotePdf = (await call('POST', `/api/quotes/${saved.id}/pdf/save`)).json();
     assert.equal(oldQuotePdf.saved, true);
+    assert.equal(suggestedNames.at(-1), '2026120101_Renamed_YVR-LAX.pdf');
     assert.equal(readFileSync(oldQuotePdf.path).subarray(0, 5).toString(), '%PDF-');
   } finally { await app?.close(); rmSync(dataDir, { recursive: true, force: true }); }
 });
