@@ -27,10 +27,12 @@ it('基本信息紧凑排列，费用标题不显示币种说明', async () => {
   await flushPromises();
   await wrapper.find('.page-heading .primary').trigger('click');
   const fields = wrapper.findAll('.basic-grid > .field');
-  expect(fields.map(field => field.text().split('*')[0].trim())).toEqual(['代理', '报价日期', '运输方式', '起运地', '目的地']);
+  expect(fields.map(field => field.text().split('*')[0].trim())).toEqual(['代理', '报价日期', '运输方式']);
   expect(fields.map(field => field.classes().find(name => name.endsWith('-field')))).toEqual([
-    'agent-field', 'date-field', 'mode-field', 'origin-field', 'destination-field',
+    'agent-field', 'date-field', 'mode-field',
   ]);
+  expect(wrapper.findAll('.basic-route-fields > .field').map(field => field.text().split('*')[0].trim())).toEqual(['起运地', '目的地']);
+  expect(wrapper.find('.basic-details > .notes-field').exists()).toBe(true);
   expect(wrapper.find('.notes-field textarea').attributes('rows')).toBe('2');
   expect(wrapper.findAll('.charges-grid .panel-head p')).toHaveLength(0);
   expect(wrapper.text()).not.toContain('可分别使用 USD 或 CAD');
@@ -67,10 +69,9 @@ it('报出价格的币种决定整份报价币种并同步所有售价行', asyn
   expect(pricePanel.findAll('select').map(select => (select.element as HTMLSelectElement).value)).toEqual(['CAD', 'CAD', 'CAD']);
   await pricePanel.findAll('.remove-line')[2].trigger('click');
 
-  const fields = wrapper.findAll('.form-grid input');
-  await fields[0].setValue('Test Agent');
-  await fields[2].setValue('YVR');
-  await fields[3].setValue('LAX');
+  await wrapper.find('#agent-name').setValue('Test Agent');
+  await wrapper.find('.origin-field input').setValue('YVR');
+  await wrapper.find('.destination-field input').setValue('LAX');
   const costPanel = wrapper.findAll('.charges-grid .line-panel')[0];
   await costPanel.find('select').setValue('USD');
   await costPanel.findAll('input')[0].setValue('运费');
@@ -125,10 +126,9 @@ it('网页可新建报价、查看内部存档、标记成交并保存 PDF', asy
   expect(wrapper.find('.rate-source').exists()).toBe(false);
   expect(wrapper.find('.summary-card p').exists()).toBe(false);
   expect(wrapper.find('.summary-margin strong').exists()).toBe(true);
-  const fields = wrapper.findAll('.form-grid input');
-  await fields[0].setValue('Test Agent');
-  await fields[2].setValue('YVR');
-  await fields[3].setValue('LAX');
+  await wrapper.find('#agent-name').setValue('Test Agent');
+  await wrapper.find('.origin-field input').setValue('YVR');
+  await wrapper.find('.destination-field input').setValue('LAX');
   const lines = wrapper.findAll('.charges-grid input');
   await lines[0].setValue('运费');
   await lines[1].setValue('138');
@@ -247,9 +247,8 @@ it('新建报价提示已有代理，并将不同大小写的输入保存为同�
   await wrapper.find('.agent-toggle').trigger('click');
   expect(wrapper.findAll('.agent-option').map(option => option.text())).toEqual(['Other', 'STAR']);
   await nameInput.setValue('sTaR');
-  const fields = wrapper.findAll('.form-grid input');
-  await fields[2].setValue('YVR');
-  await fields[3].setValue('LAX');
+  await wrapper.find('.origin-field input').setValue('YVR');
+  await wrapper.find('.destination-field input').setValue('LAX');
   const lines = wrapper.findAll('.charges-grid input');
   await lines[0].setValue('运费');
   await lines[1].setValue('100');

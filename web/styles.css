@@ -83,21 +83,23 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .agent-option { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 5px; background: #fff; color: #243f4b; text-align: left; font-size: 13px; }
 .agent-option:hover, .agent-option:focus-visible, .agent-option.active { background: var(--brand-soft); color: var(--brand-dark); }
 .agent-empty { padding: 10px 12px; color: #8ca0a8; font-size: 12px; }
-.basic-panel .panel-head { padding-bottom: 14px; }
-.basic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.2fr) minmax(0, .8fr); gap: 14px 16px; }
-.basic-grid .agent-field, .basic-grid .origin-field, .basic-grid .destination-field { grid-column: span 2; }
-.basic-panel .notes-field { padding-top: 14px; }
-.basic-panel .notes-field textarea { min-height: 64px; }
+.basic-panel { padding-bottom: 18px; }
+.basic-panel .panel-head { padding-bottom: 12px; }
+.basic-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, .8fr); gap: 16px; }
+.basic-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 0 25px; margin-top: 14px; }
+.basic-route-fields { display: grid; gap: 12px; }
+.basic-details .notes-field { display: flex; flex-direction: column; padding: 0; }
+.basic-details .notes-field textarea { flex: 1; min-height: 90px; }
 
 @media (max-width: 820px) {
   .basic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .basic-grid .agent-field { grid-column: span 2; }
-  .basic-grid .origin-field, .basic-grid .destination-field { grid-column: span 1; }
 }
 
 @media (max-width: 650px) {
   .basic-grid { grid-template-columns: minmax(0, 1fr); }
-  .basic-grid .agent-field, .basic-grid .origin-field, .basic-grid .destination-field { grid-column: span 1; }
+  .basic-grid .agent-field { grid-column: span 1; }
+  .basic-details { grid-template-columns: minmax(0, 1fr); padding: 0 18px; }
 }
 
 @media (max-width: 900px) {
