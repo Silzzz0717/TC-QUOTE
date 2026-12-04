@@ -223,11 +223,11 @@ it('网页可新建报价、查看内部存档、标记成交并保存 PDF', asy
   wrapper.unmount();
 });
 
-it('报价记录可按代理筛选，并与其他筛选条件组合使用', async () => {
+it('报价记录在代理右侧显示操作，并可按操作与其他条件组合筛选', async () => {
   const records = [
-    { id: 'a1', code: '2026120201', name: 'Alpha', origin: 'YVR', destination: 'LAX', mode: '海运', quoteDate: '2026-12-02', outcome: 'won' },
-    { id: 'a2', code: '2026120202', name: 'Alpha', origin: 'YYZ', destination: 'NRT', mode: '空运', quoteDate: '2026-12-02', outcome: 'lost' },
-    { id: 'a3', code: '2026120204', name: 'ALPHA', origin: 'YYZ', destination: 'LAX', mode: '空运', quoteDate: '2026-12-02', outcome: 'won' },
+    { id: 'a1', code: '2026120201', name: 'Alpha', operator: 'Aaron', origin: 'YVR', destination: 'LAX', mode: '海运', quoteDate: '2026-12-02', outcome: 'won' },
+    { id: 'a2', code: '2026120202', name: 'Alpha', operator: 'Cole', origin: 'YYZ', destination: 'NRT', mode: '空运', quoteDate: '2026-12-02', outcome: 'lost' },
+    { id: 'a3', code: '2026120204', name: 'ALPHA', operator: 'Aaron', origin: 'YYZ', destination: 'LAX', mode: '空运', quoteDate: '2026-12-02', outcome: 'won' },
     { id: 'b1', code: '2026120203', name: 'Beta', origin: 'YVR', destination: 'LAX', mode: '海运', quoteDate: '2026-12-02', outcome: null },
   ];
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => records })));
@@ -235,24 +235,44 @@ it('报价记录可按代理筛选，并与其他筛选条件组合使用', asyn
   await flushPromises();
 
   const agent = wrapper.find('select[aria-label="筛选代理"]');
+  const operator = wrapper.find('select[aria-label="筛选操作"]');
+  const mode = wrapper.find('select[aria-label="筛选运输方式"]');
+  const outcome = wrapper.find('select[aria-label="筛选成交结果"]');
+  expect(wrapper.findAll('.filters select').map(select => select.attributes('aria-label'))).toEqual(['筛选代理', '筛选操作', '筛选运输方式', '筛选成交结果']);
+  expect(wrapper.findAll('th').map(cell => cell.text()).slice(0, 4)).toEqual(['报价编号', '代理', '操作', '路线']);
   expect(agent.findAll('option').map(option => option.text())).toEqual(['全部代理', 'Alpha', 'Beta']);
+  expect(operator.findAll('option').map(option => option.text())).toEqual(['全部操作', 'Aaron', 'Cole', '未指定']);
   expect(wrapper.findAll('tbody tr')).toHaveLength(4);
+  expect(wrapper.findAll('tbody tr')[0].findAll('td')[2].text()).toBe('Aaron');
+  expect(wrapper.findAll('tbody tr')[3].findAll('td')[2].text()).toBe('—');
   await agent.setValue('Alpha');
   expect(wrapper.findAll('tbody tr')).toHaveLength(3);
   expect(wrapper.find('.panel-head p').text()).toContain('3');
 
-  await wrapper.findAll('.filters select')[1].setValue('海运');
+  await operator.setValue('Aaron');
+  expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+  await mode.setValue('海运');
   expect(wrapper.findAll('tbody tr')).toHaveLength(1);
   expect(wrapper.find('tbody tr').text()).toContain('2026120201');
-  await wrapper.findAll('.filters select')[2].setValue('lost');
+  await outcome.setValue('lost');
   expect(wrapper.find('.empty').text()).toBe('暂无符合条件的报价');
+  expect(wrapper.find('.empty').attributes('colspan')).toBe('8');
 
-  await wrapper.findAll('.filters select')[2].setValue('won');
+  await outcome.setValue('won');
   await wrapper.find('.search-box input').setValue('YVR');
   expect(wrapper.findAll('tbody tr')).toHaveLength(1);
   await agent.setValue('');
-  await wrapper.findAll('.filters select')[2].setValue('');
+  await outcome.setValue('');
+  await operator.setValue('');
   expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+  await operator.setValue('unassigned');
+  expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+  expect(wrapper.find('tbody tr').text()).toContain('2026120203');
+  await mode.setValue('');
+  await wrapper.find('.search-box input').setValue('');
+  await operator.setValue('Cole');
+  expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+  expect(wrapper.find('tbody tr').text()).toContain('2026120202');
   wrapper.unmount();
 });
 
