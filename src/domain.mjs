@@ -29,6 +29,14 @@ export function quoteCode(quote, existing) {
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const amountPattern = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
 const ratePattern = /^(?:0|[1-9]\d*)(?:\.\d{1,8})?$/;
+const reciprocalRate = value => {
+  if (!ratePattern.test(String(value))) return '';
+  const rate = new Decimal(value);
+  return rate.gt(0) ? new Decimal(1).div(rate).toDecimalPlaces(8, Decimal.ROUND_HALF_UP).toString() : '';
+};
+// Keep the persisted USD/CAD snapshot compatible with existing quotes and backups.
+export const cadUsdRate = usdCad => reciprocalRate(usdCad);
+export const usdCadRate = cadUsd => reciprocalRate(cadUsd);
 const required = (value, label) => { if (!String(value ?? '').trim()) throw new Error(`${label}不能为空`); };
 const validDate = value => {
   if (!datePattern.test(value)) return false;

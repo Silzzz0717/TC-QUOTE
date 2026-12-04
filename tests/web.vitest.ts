@@ -40,6 +40,49 @@ it('基本信息紧凑排列，费用标题不显示币种说明', async () => {
   wrapper.unmount();
 });
 
+it('汇率位于预计利润下方，以 CAD→USD 输入并用于报价和存档', async () => {
+  const quotes: any[] = [];
+  let submitted: any;
+  vi.stubGlobal('fetch', vi.fn(async (path: string, options: any = {}) => {
+    let body: any;
+    if (path === '/api/rate') body = { usdCad: '1.38', date: '2026-12-03', source: 'Valet' };
+    else if (path === '/api/quotes' && options.method === 'POST') {
+      submitted = JSON.parse(options.body);
+      body = { ...submitted, id: 'q1', code: '2026120301' };
+      quotes.unshift(body);
+    } else if (path === '/api/quotes') body = quotes;
+    else throw new Error(`Unexpected request: ${path}`);
+    return { ok: true, json: async () => body };
+  }));
+  const wrapper = mount(App);
+  await flushPromises();
+  await wrapper.find('.page-heading .primary').trigger('click');
+  await flushPromises();
+  expect(wrapper.find('.summary-column').findAll(':scope > *').map(node => node.classes()[0])).toEqual(['summary-card', 'rate-card']);
+  expect(wrapper.find('.rate-card').text()).toContain('1 CAD = USD');
+  expect((wrapper.find('.rate-card input[type="number"]').element as HTMLInputElement).value).toBe('0.72463768');
+  await wrapper.find('#agent-name').setValue('Test Agent');
+  await wrapper.find('.origin-field input').setValue('YVR');
+  await wrapper.find('.destination-field input').setValue('LAX');
+  const cost = wrapper.findAll('.charges-grid .line-panel')[0];
+  await cost.find('select').setValue('CAD');
+  await cost.findAll('input')[0].setValue('成本');
+  await cost.findAll('input')[1].setValue('100');
+  const price = wrapper.findAll('.charges-grid .line-panel')[1];
+  await price.findAll('input')[0].setValue('售价');
+  await price.findAll('input')[1].setValue('200');
+  await wrapper.find('.rate-card input[type="number"]').setValue('0.8');
+  expect(wrapper.find('.summary-card').text()).toContain('成本总额US$80.00');
+  expect(wrapper.find('.summary-card').text()).toContain('预计利润US$120.00');
+  await wrapper.find('.form-actions .primary').trigger('click');
+  await flushPromises();
+  expect(submitted.rate).toEqual({ usdCad: '1.25', date: '2026-12-03', source: '手动' });
+  expect(wrapper.find('.document-notes').text()).toContain('1 CAD = 0.8 USD');
+  await wrapper.find('.detail-heading .subtle').trigger('click');
+  expect((wrapper.find('.rate-card input[type="number"]').element as HTMLInputElement).value).toBe('0.8');
+  wrapper.unmount();
+});
+
 it('报出价格的币种决定整份报价币种并同步所有售价行', async () => {
   let submitted: any;
   vi.stubGlobal('fetch', vi.fn(async (path: string, options: any = {}) => {
@@ -121,7 +164,8 @@ it('网页可新建报价、查看内部存档、标记成交并保存 PDF', asy
   await flushPromises();
   expect(wrapper.find('.feedback[role="status"]').exists()).toBe(false);
   expect(wrapper.find('.form-heading p').exists()).toBe(false);
-  expect(wrapper.findAll('.form-main .form-panel')[1].find('.panel-head p').exists()).toBe(false);
+  expect(wrapper.findAll('.form-main .form-panel')).toHaveLength(1);
+  expect(wrapper.find('.summary-column .rate-card').exists()).toBe(true);
   expect(wrapper.find('.form-grid').text()).not.toContain('有效期');
   expect(wrapper.find('.rate-source').exists()).toBe(false);
   expect(wrapper.find('.summary-card p').exists()).toBe(false);

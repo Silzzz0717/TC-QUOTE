@@ -1,7 +1,7 @@
 import { PDFDocument } from 'pdfkit';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { totals } from '../src/domain.mjs';
+import { cadUsdRate, totals } from '../src/domain.mjs';
 
 const logo = fileURLToPath(new URL('../web/assets/tc-international-logo.png', import.meta.url));
 const fontFile = ['/System/Library/Fonts/Hiragino Sans GB.ttc', '/System/Library/Fonts/STHeiti Medium.ttc'].find(existsSync);
@@ -86,7 +86,7 @@ export async function quotePdf(quote) {
   if (notesY > 720) { page(); notesY = 70; }
   rule(notesY);
   text('汇率快照', 40, notesY + 17, 130, 11, ink);
-  text(`1 USD = ${quote.rate.usdCad} CAD · ${quote.rate.date} · ${quote.rate.source}`, 40, notesY + 39, 515, 10, muted);
+  text(`1 CAD = ${cadUsdRate(quote.rate.usdCad)} USD · ${quote.rate.date} · ${quote.rate.source}`, 40, notesY + 39, 515, 10, muted);
   text('备注', 40, notesY + 68, 130, 11, ink);
   doc.font('body').fontSize(10).fillColor(muted).text(quote.notes || '无', 40, notesY + 90, { width: 515 });
   doc.end();
