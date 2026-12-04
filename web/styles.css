@@ -83,6 +83,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .agent-option { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 5px; background: #fff; color: #243f4b; text-align: left; font-size: 13px; }
 .agent-option:hover, .agent-option:focus-visible, .agent-option.active { background: var(--brand-soft); color: var(--brand-dark); }
 .agent-empty { padding: 10px 12px; color: #8ca0a8; font-size: 12px; }
+.form-grid .mode-field { grid-column: 1 / -1; }
 
 @media (max-width: 900px) {
   .brand-logo { display: none; }

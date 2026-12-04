@@ -21,6 +21,56 @@ it('成本与报价的币种、金额使用等宽列，控件与标签间距一�
   wrapper.unmount();
 });
 
+it('报出价格的币种决定整份报价币种并同步所有售价行', async () => {
+  let submitted: any;
+  vi.stubGlobal('fetch', vi.fn(async (path: string, options: any = {}) => {
+    let body: any;
+    if (path === '/api/rate') body = { usdCad: '1.38', date: '2026-12-03', source: 'Valet' };
+    else if (path === '/api/quotes' && options.method === 'POST') {
+      submitted = JSON.parse(options.body);
+      body = { ...submitted, id: 'q1', code: '2026120301' };
+    } else if (path === '/api/quotes') body = submitted ? [{ ...submitted, id: 'q1', code: '2026120301' }] : [];
+    else throw new Error(`Unexpected request: ${path}`);
+    return { ok: true, json: async () => body };
+  }));
+  const wrapper = mount(App);
+  await flushPromises();
+  await wrapper.find('.page-heading .primary').trigger('click');
+  await flushPromises();
+
+  expect(wrapper.find('.form-grid').text()).not.toContain('报价币种');
+  const pricePanel = wrapper.findAll('.charges-grid .line-panel')[1];
+  expect((pricePanel.find('select').element as HTMLSelectElement).disabled).toBe(false);
+  await pricePanel.find('.text-button').trigger('click');
+  expect(pricePanel.findAll('select')).toHaveLength(2);
+  await pricePanel.findAll('select')[1].setValue('CAD');
+  expect(pricePanel.findAll('select').map(select => (select.element as HTMLSelectElement).value)).toEqual(['CAD', 'CAD']);
+  expect(pricePanel.find('.panel-head p').text()).toContain('CAD');
+  await pricePanel.find('.text-button').trigger('click');
+  expect(pricePanel.findAll('select').map(select => (select.element as HTMLSelectElement).value)).toEqual(['CAD', 'CAD', 'CAD']);
+  await pricePanel.findAll('.remove-line')[2].trigger('click');
+
+  const fields = wrapper.findAll('.form-grid input');
+  await fields[0].setValue('Test Agent');
+  await fields[2].setValue('YVR');
+  await fields[3].setValue('LAX');
+  const costPanel = wrapper.findAll('.charges-grid .line-panel')[0];
+  await costPanel.find('select').setValue('USD');
+  await costPanel.findAll('input')[0].setValue('运费');
+  await costPanel.findAll('input')[1].setValue('100');
+  await pricePanel.findAll('input')[0].setValue('运费');
+  await pricePanel.findAll('input')[1].setValue('200');
+  await pricePanel.findAll('input')[2].setValue('操作费');
+  await pricePanel.findAll('input')[3].setValue('20');
+  expect(wrapper.find('.summary-card').text()).toContain('售价总额$220.00成本总额$138.00预计利润$82.00');
+  await wrapper.find('.form-actions .primary').trigger('click');
+  await flushPromises();
+  expect(submitted.currency).toBe('CAD');
+  expect(submitted.prices.map((item: any) => item.currency)).toEqual(['CAD', 'CAD']);
+  expect(submitted.costs[0].currency).toBe('USD');
+  wrapper.unmount();
+});
+
 it('网页可新建报价、查看内部存档、标记成交并保存 PDF', async () => {
   const quotes: any[] = [];
   vi.stubGlobal('fetch', vi.fn(async (path: string, options: any = {}) => {
