@@ -83,7 +83,22 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .agent-option { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 5px; background: #fff; color: #243f4b; text-align: left; font-size: 13px; }
 .agent-option:hover, .agent-option:focus-visible, .agent-option.active { background: var(--brand-soft); color: var(--brand-dark); }
 .agent-empty { padding: 10px 12px; color: #8ca0a8; font-size: 12px; }
-.form-grid .mode-field { grid-column: 1 / -1; }
+.basic-panel .panel-head { padding-bottom: 14px; }
+.basic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.2fr) minmax(0, .8fr); gap: 14px 16px; }
+.basic-grid .agent-field, .basic-grid .origin-field, .basic-grid .destination-field { grid-column: span 2; }
+.basic-panel .notes-field { padding-top: 14px; }
+.basic-panel .notes-field textarea { min-height: 64px; }
+
+@media (max-width: 820px) {
+  .basic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .basic-grid .agent-field { grid-column: span 2; }
+  .basic-grid .origin-field, .basic-grid .destination-field { grid-column: span 1; }
+}
+
+@media (max-width: 650px) {
+  .basic-grid { grid-template-columns: minmax(0, 1fr); }
+  .basic-grid .agent-field, .basic-grid .origin-field, .basic-grid .destination-field { grid-column: span 1; }
+}
 
 @media (max-width: 900px) {
   .brand-logo { display: none; }

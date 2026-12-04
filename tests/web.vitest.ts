@@ -21,6 +21,23 @@ it('成本与报价的币种、金额使用等宽列，控件与标签间距一�
   wrapper.unmount();
 });
 
+it('基本信息紧凑排列，费用标题不显示币种说明', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => [] })));
+  const wrapper = mount(App);
+  await flushPromises();
+  await wrapper.find('.page-heading .primary').trigger('click');
+  const fields = wrapper.findAll('.basic-grid > .field');
+  expect(fields.map(field => field.text().split('*')[0].trim())).toEqual(['代理', '报价日期', '运输方式', '起运地', '目的地']);
+  expect(fields.map(field => field.classes().find(name => name.endsWith('-field')))).toEqual([
+    'agent-field', 'date-field', 'mode-field', 'origin-field', 'destination-field',
+  ]);
+  expect(wrapper.find('.notes-field textarea').attributes('rows')).toBe('2');
+  expect(wrapper.findAll('.charges-grid .panel-head p')).toHaveLength(0);
+  expect(wrapper.text()).not.toContain('可分别使用 USD 或 CAD');
+  expect(wrapper.text()).not.toContain('统一使用 USD');
+  wrapper.unmount();
+});
+
 it('报出价格的币种决定整份报价币种并同步所有售价行', async () => {
   let submitted: any;
   vi.stubGlobal('fetch', vi.fn(async (path: string, options: any = {}) => {
@@ -45,7 +62,7 @@ it('报出价格的币种决定整份报价币种并同步所有售价行', asyn
   expect(pricePanel.findAll('select')).toHaveLength(2);
   await pricePanel.findAll('select')[1].setValue('CAD');
   expect(pricePanel.findAll('select').map(select => (select.element as HTMLSelectElement).value)).toEqual(['CAD', 'CAD']);
-  expect(pricePanel.find('.panel-head p').text()).toContain('CAD');
+  expect(pricePanel.find('.panel-head p').exists()).toBe(false);
   await pricePanel.find('.text-button').trigger('click');
   expect(pricePanel.findAll('select').map(select => (select.element as HTMLSelectElement).value)).toEqual(['CAD', 'CAD', 'CAD']);
   await pricePanel.findAll('.remove-line')[2].trigger('click');
