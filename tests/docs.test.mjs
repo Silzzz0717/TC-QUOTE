@@ -12,3 +12,26 @@ test('产品、技术方案和 README 的本地文档链接有效', () => {
     }
   }
 });
+
+test('产品和技术方案描述当前本机报价流程', () => {
+  const product = readFileSync('PRODUCT_DESIGN.md', 'utf8');
+  const technical = readFileSync('docs/TECHNICAL_DESIGN.md', 'utf8');
+  for (const [label, pattern] of [
+    ['操作人员', /Aaron.*Cole/],
+    ['代理名称复用', /大小写.*已有代理/],
+    ['组合筛选', /筛选可以组合使用/],
+    ['删除后编号不复用', /删除后.*不复用/],
+    ['本地 PDF 保存', /macOS 保存窗口/],
+    ['JSON 备份', /JSON 备份/],
+    ['CAD 至 USD 展示', /CAD→USD/],
+  ]) assert.match(product, pattern, `产品文档缺少${label}`);
+  for (const [label, pattern] of [
+    ['数据库版本', /数据库版本为 \*\*3\*\*/],
+    ['操作人员筛选', /操作人员（含“未指定”）/],
+    ['已停用编号', /retired_quote_codes/],
+    ['PDF 保存 API', /POST \/api\/quotes\/:id\/pdf\/save/],
+    ['备份恢复 API', /POST \/api\/backup\/restore/],
+    ['汇率存储兼容', /数据库继续保存 USD\/CAD/],
+  ]) assert.match(technical, pattern, `技术文档缺少${label}`);
+  assert.doesNotMatch(product, /当前 Demo|正式 MVP 方向/);
+});
