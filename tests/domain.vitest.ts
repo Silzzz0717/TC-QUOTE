@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cadUsdRate, canonicalAgentName, totals, usdCadRate } from '../src/domain.mjs';
+import { cadUsdRate, canonicalAgentName, normalizeCadUsdRate, totals, usdCadRate } from '../src/domain.mjs';
 
 it('代理名称忽略大小写和前后空格，沿用已有写法', () => {
   expect(canonicalAgentName('  Star  ', ['STAR', 'Other'])).toBe('STAR');
@@ -8,8 +8,10 @@ it('代理名称忽略大小写和前后空格，沿用已有写法', () => {
 
 describe('报价金额', () => {
   it('将旧汇率快照显示成 CAD→USD，并把手动汇率换回兼容的存储值', () => {
-    expect(cadUsdRate('1.25')).toBe('0.8');
-    expect(cadUsdRate('1.38')).toBe('0.72463768');
+    expect(cadUsdRate('1.25')).toBe('0.80');
+    expect(cadUsdRate('1.38')).toBe('0.72');
+    expect(normalizeCadUsdRate('0.725')).toBe('0.73');
+    expect(normalizeCadUsdRate('0.8')).toBe('0.80');
     expect(usdCadRate('0.8')).toBe('1.25');
     expect(cadUsdRate('')).toBe('');
     expect(usdCadRate('0')).toBe('');

@@ -35,8 +35,8 @@ export async function quotePdf(quote) {
   text(quote.code, 126, 123, 250, 12, red);
   const outcome = quote.outcome === 'won' ? '已成交' : quote.outcome === 'lost' ? '未成交' : '待标记';
   text(outcome, 445, 125, 94, 10, muted, 'right');
-  const info = [['代理', quote.name], ['运输方式', quote.mode], ['报价日期', quote.quoteDate]];
-  info.forEach(([label, value], i) => { const x = 55 + i * 173; text(label, x, 174, 150, 9, muted); text(value, x, 191, 150, 11, ink); });
+  const info = [['代理', quote.name], ['操作', quote.operator || '—'], ['运输方式', quote.mode], ['报价日期', quote.quoteDate]];
+  info.forEach(([label, value], i) => { const x = 55 + i * 125; text(label, x, 174, 118, 9, muted); text(value, x, 191, 118, 11, ink); });
   doc.fillColor('#faf8f8').roundedRect(40, 226, 515, 42, 6).fill();
   text(`${quote.origin}   →   ${quote.destination}`, 55, 238, 480, 13, ink);
 

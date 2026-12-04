@@ -13,6 +13,7 @@ export class QuoteStore {
     if (version === 0) {
       this.db.exec(`CREATE TABLE quotes (
         id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+        operator TEXT NOT NULL DEFAULT '',
         quote_date TEXT NOT NULL, mode TEXT NOT NULL, origin TEXT NOT NULL,
         destination TEXT NOT NULL, valid_until TEXT NOT NULL, notes TEXT NOT NULL,
         currency TEXT NOT NULL, outcome TEXT, rate TEXT NOT NULL, rate_date TEXT NOT NULL,
@@ -24,7 +25,7 @@ export class QuoteStore {
         currency TEXT NOT NULL, amount TEXT NOT NULL
       );
       CREATE INDEX lines_quote ON lines(quote_id);
-      PRAGMA user_version = 2;`);
+      PRAGMA user_version = 3;`);
     } else if (version === 1) {
       const backupPath = `${path}.before-code-migration-v1.sqlite`;
       if (path !== ':memory:' && !existsSync(backupPath)) this.db.prepare('VACUUM INTO ?').run(backupPath);
@@ -42,6 +43,12 @@ export class QuoteStore {
         this.db.pragma('user_version = 2');
       })();
     }
+    if (version === 1 || version === 2) {
+      this.db.transaction(() => {
+        this.db.exec("ALTER TABLE quotes ADD COLUMN operator TEXT NOT NULL DEFAULT ''");
+        this.db.pragma('user_version = 3');
+      })();
+    }
     this.db.exec('CREATE TABLE IF NOT EXISTS retired_quote_codes (code TEXT PRIMARY KEY)');
   }
 
@@ -55,7 +62,7 @@ export class QuoteStore {
     const q = this.db.prepare('SELECT * FROM quotes WHERE id = ?').get(id);
     if (!q) return null;
     const lines = this.db.prepare('SELECT id, side, category, currency, amount FROM lines WHERE quote_id = ? ORDER BY position').all(id);
-    return { id: q.id, code: q.code, name: q.name, quoteDate: q.quote_date, mode: q.mode,
+    return { id: q.id, code: q.code, name: q.name, operator: q.operator, quoteDate: q.quote_date, mode: q.mode,
       origin: q.origin, destination: q.destination, validUntil: q.valid_until,
       notes: q.notes, currency: q.currency, outcome: q.outcome,
       rate: { usdCad: q.rate, date: q.rate_date, source: q.rate_source },
@@ -72,12 +79,12 @@ export class QuoteStore {
       const code = current?.code ?? quoteCode(input, this.db.prepare('SELECT code FROM quotes UNION SELECT code FROM retired_quote_codes').all().map(x => x.code));
       const name = canonicalAgentName(input.name, this.db.prepare('SELECT name FROM quotes ORDER BY quote_date DESC, created_at DESC, id').all().map(row => row.name));
       const now = new Date().toISOString();
-      this.db.prepare(`INSERT INTO quotes (id, code, name, quote_date, mode, origin, destination, valid_until, notes, currency, outcome, rate, rate_date, rate_source, created_at, updated_at)
-        VALUES (@id, @code, @name, @quoteDate, @mode, @origin, @destination, @validUntil, @notes, @currency, @outcome, @rate, @rateDate, @rateSource, @createdAt, @updatedAt)
-        ON CONFLICT(id) DO UPDATE SET name=excluded.name, quote_date=excluded.quote_date, mode=excluded.mode, origin=excluded.origin,
+      this.db.prepare(`INSERT INTO quotes (id, code, name, operator, quote_date, mode, origin, destination, valid_until, notes, currency, outcome, rate, rate_date, rate_source, created_at, updated_at)
+        VALUES (@id, @code, @name, @operator, @quoteDate, @mode, @origin, @destination, @validUntil, @notes, @currency, @outcome, @rate, @rateDate, @rateSource, @createdAt, @updatedAt)
+        ON CONFLICT(id) DO UPDATE SET name=excluded.name, operator=excluded.operator, quote_date=excluded.quote_date, mode=excluded.mode, origin=excluded.origin,
         destination=excluded.destination, valid_until=excluded.valid_until, notes=excluded.notes, currency=excluded.currency,
         outcome=excluded.outcome, rate=excluded.rate, rate_date=excluded.rate_date, rate_source=excluded.rate_source, updated_at=excluded.updated_at`).run({
-        id, code, name, quoteDate: input.quoteDate, mode: input.mode,
+        id, code, name, operator: input.operator || '', quoteDate: input.quoteDate, mode: input.mode,
         origin: input.origin.trim(), destination: input.destination.trim(), validUntil: input.validUntil || '',
         notes: input.notes || '', currency: input.currency, outcome: input.outcome ?? null,
         rate: String(input.rate.usdCad), rateDate: input.rate.date, rateSource: input.rate.source,
@@ -132,8 +139,9 @@ export class QuoteStore {
         codes.delete(q.code);
         codes.add(code);
         const now = new Date().toISOString();
-        this.db.prepare(`INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-          q.id, code, q.name, q.quoteDate, q.mode, q.origin, q.destination,
+        this.db.prepare(`INSERT INTO quotes (id, code, name, operator, quote_date, mode, origin, destination, valid_until, notes, currency, outcome, rate, rate_date, rate_source, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+          q.id, code, q.name, q.operator || '', q.quoteDate, q.mode, q.origin, q.destination,
           q.validUntil || '', q.notes || '', q.currency, q.outcome ?? null,
           String(q.rate.usdCad), q.rate.date, q.rate.source, now, now);
         const insert = this.db.prepare('INSERT INTO lines VALUES (?, ?, ?, ?, ?, ?, ?)');

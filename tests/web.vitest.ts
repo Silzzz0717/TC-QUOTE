@@ -27,10 +27,11 @@ it('基本信息紧凑排列，费用标题不显示币种说明', async () => {
   await flushPromises();
   await wrapper.find('.page-heading .primary').trigger('click');
   const fields = wrapper.findAll('.basic-grid > .field');
-  expect(fields.map(field => field.text().split('*')[0].trim())).toEqual(['代理', '报价日期', '运输方式']);
+  expect(fields.map(field => field.element.firstElementChild?.textContent?.replace('*', '').trim())).toEqual(['代理', '操作', '报价日期', '运输方式']);
   expect(fields.map(field => field.classes().find(name => name.endsWith('-field')))).toEqual([
-    'agent-field', 'date-field', 'mode-field',
+    'agent-field', 'operator-field', 'date-field', 'mode-field',
   ]);
+  expect(wrapper.find('.operator-field select').findAll('option').map(option => option.text())).toEqual(['请选择', 'Aaron', 'Cole']);
   expect(wrapper.findAll('.basic-route-fields > .field').map(field => field.text().split('*')[0].trim())).toEqual(['起运地', '目的地']);
   expect(wrapper.find('.basic-details > .notes-field').exists()).toBe(true);
   expect(wrapper.find('.notes-field textarea').attributes('rows')).toBe('2');
@@ -60,8 +61,10 @@ it('汇率位于预计利润下方，以 CAD→USD 输入并用于报价和存�
   await flushPromises();
   expect(wrapper.find('.summary-column').findAll(':scope > *').map(node => node.classes()[0])).toEqual(['summary-card', 'rate-card']);
   expect(wrapper.find('.rate-card').text()).toContain('1 CAD = USD');
-  expect((wrapper.find('.rate-card input[type="number"]').element as HTMLInputElement).value).toBe('0.72463768');
+  expect((wrapper.find('.rate-card input[type="number"]').element as HTMLInputElement).value).toBe('0.72');
+  expect(wrapper.find('.rate-card input[type="number"]').attributes('step')).toBe('0.01');
   await wrapper.find('#agent-name').setValue('Test Agent');
+  await wrapper.find('.operator-field select').setValue('Cole');
   await wrapper.find('.origin-field input').setValue('YVR');
   await wrapper.find('.destination-field input').setValue('LAX');
   const cost = wrapper.findAll('.charges-grid .line-panel')[0];
@@ -71,15 +74,23 @@ it('汇率位于预计利润下方，以 CAD→USD 输入并用于报价和存�
   const price = wrapper.findAll('.charges-grid .line-panel')[1];
   await price.findAll('input')[0].setValue('售价');
   await price.findAll('input')[1].setValue('200');
+  expect(wrapper.find('.summary-card').text()).toContain('成本总额US$72.46');
+  await wrapper.find('.rate-card input[type="number"]').setValue('0.725');
+  await wrapper.find('.rate-card input[type="number"]').trigger('blur');
+  expect((wrapper.find('.rate-card input[type="number"]').element as HTMLInputElement).value).toBe('0.73');
+  expect(wrapper.find('.summary-card').text()).toContain('成本总额US$73.00');
   await wrapper.find('.rate-card input[type="number"]').setValue('0.8');
   expect(wrapper.find('.summary-card').text()).toContain('成本总额US$80.00');
   expect(wrapper.find('.summary-card').text()).toContain('预计利润US$120.00');
   await wrapper.find('.form-actions .primary').trigger('click');
   await flushPromises();
+  expect(submitted.operator).toBe('Cole');
   expect(submitted.rate).toEqual({ usdCad: '1.25', date: '2026-12-03', source: '手动' });
-  expect(wrapper.find('.document-notes').text()).toContain('1 CAD = 0.8 USD');
+  expect(wrapper.find('.document-notes').text()).toContain('1 CAD = 0.80 USD');
+  expect(wrapper.find('.document-grid').text()).toContain('操作Cole');
   await wrapper.find('.detail-heading .subtle').trigger('click');
-  expect((wrapper.find('.rate-card input[type="number"]').element as HTMLInputElement).value).toBe('0.8');
+  expect((wrapper.find('.rate-card input[type="number"]').element as HTMLInputElement).value).toBe('0.80');
+  expect((wrapper.find('.operator-field select').element as HTMLSelectElement).value).toBe('Cole');
   wrapper.unmount();
 });
 
@@ -187,7 +198,7 @@ it('网页可新建报价、查看内部存档、标记成交并保存 PDF', asy
   expect(wrapper.find('.outcome-toolbar p').exists()).toBe(false);
   expect(wrapper.find('.document-code-number small').text()).toBe('报价编号');
   expect(wrapper.find('.document-code-number strong').text()).toBe('2026120101');
-  expect(wrapper.findAll('.document-grid > div')).toHaveLength(3);
+  expect(wrapper.findAll('.document-grid > div')).toHaveLength(4);
   expect(wrapper.find('.document-grid').text()).not.toContain('有效期');
   expect(wrapper.findAll('.document-charges > .detail-block').map(block => block.find('h3').text())).toEqual(['成本明细', '报价明细']);
   expect(wrapper.find('.document-route').text()).toBe('YVR→LAX');

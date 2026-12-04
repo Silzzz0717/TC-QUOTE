@@ -1,9 +1,10 @@
 import Decimal from 'decimal.js';
 
 export const SCHEMA_VERSION = 1;
-export const DATABASE_VERSION = 2;
+export const DATABASE_VERSION = 3;
 export const CURRENCIES = ['USD', 'CAD'];
 export const MODES = ['海运', '空运', '陆运'];
+export const OPERATORS = ['Aaron', 'Cole'];
 export const OUTCOMES = [null, 'won', 'lost'];
 
 export const agentNameKey = name => name.trim().toLocaleLowerCase();
@@ -29,14 +30,22 @@ export function quoteCode(quote, existing) {
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const amountPattern = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
 const ratePattern = /^(?:0|[1-9]\d*)(?:\.\d{1,8})?$/;
-const reciprocalRate = value => {
+const reciprocalRate = (value, decimals = 8) => {
   if (!ratePattern.test(String(value))) return '';
   const rate = new Decimal(value);
-  return rate.gt(0) ? new Decimal(1).div(rate).toDecimalPlaces(8, Decimal.ROUND_HALF_UP).toString() : '';
+  return rate.gt(0) ? new Decimal(1).div(rate).toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP).toString() : '';
 };
 // Keep the persisted USD/CAD snapshot compatible with existing quotes and backups.
-export const cadUsdRate = usdCad => reciprocalRate(usdCad);
+export const cadUsdRate = usdCad => {
+  const value = reciprocalRate(usdCad, 2);
+  return value ? new Decimal(value).toFixed(2) : '';
+};
 export const usdCadRate = cadUsd => reciprocalRate(cadUsd);
+export const normalizeCadUsdRate = cadUsd => {
+  if (!ratePattern.test(String(cadUsd))) return '';
+  const value = new Decimal(cadUsd).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  return value.gt(0) ? value.toFixed(2) : '';
+};
 const required = (value, label) => { if (!String(value ?? '').trim()) throw new Error(`${label}不能为空`); };
 const validDate = value => {
   if (!datePattern.test(value)) return false;
@@ -54,6 +63,7 @@ export function validateQuote(q) {
   if (!validDate(q.quoteDate)) throw new Error('报价日期无效');
   if (q.validUntil && !validDate(q.validUntil)) throw new Error('有效期无效');
   if (!MODES.includes(q.mode)) throw new Error('运输方式无效');
+  if (q.operator != null && q.operator !== '' && !OPERATORS.includes(q.operator)) throw new Error('操作无效');
   if (!CURRENCIES.includes(q.currency)) throw new Error('报价币种无效');
   if (!OUTCOMES.includes(q.outcome ?? null)) throw new Error('成交结果无效');
   if (!q.rate || !ratePattern.test(String(q.rate.usdCad)) || new Decimal(q.rate.usdCad).lte(0)) throw new Error('USD/CAD 汇率无效');

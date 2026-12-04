@@ -8,7 +8,7 @@ import { createServer } from '../server/app.mjs';
 import { savePdfWithDialog } from '../server/save-pdf.mjs';
 
 const host = { host: '127.0.0.1:8787', origin: 'http://127.0.0.1:8787' };
-const quote = { name: 'Test Agent', quoteDate: '2026-12-01', mode: '海运', origin: 'YVR', destination: 'LAX', validUntil: '', notes: '', currency: 'USD', outcome: null,
+const quote = { name: 'Test Agent', operator: 'Aaron', quoteDate: '2026-12-01', mode: '海运', origin: 'YVR', destination: 'LAX', validUntil: '', notes: '', currency: 'USD', outcome: null,
   rate: { usdCad: '1.38', date: '2026-12-01', source: '手动' },
   costs: [{ category: '运费', currency: 'CAD', amount: '138.00' }], prices: [{ category: '运费', currency: 'USD', amount: '200.00' }] };
 
@@ -29,6 +29,7 @@ test('本机网页 API 保存、重启、筛选数据源及备份恢复', async 
     assert.equal((await call('POST', '/api/quotes', { ...quote, name: '' })).statusCode, 400);
     const saved = (await call('POST', '/api/quotes', quote)).json();
     assert.equal(saved.code, '2026120101');
+    assert.equal(saved.operator, 'Aaron');
     const pdf = await call('GET', `/api/quotes/${saved.id}/pdf`);
     assert.equal(pdf.statusCode, 200);
     assert.match(pdf.headers['content-type'], /application\/pdf/);
@@ -58,6 +59,7 @@ test('本机网页 API 保存、重启、筛选数据源及备份恢复', async 
     assert.equal(restored.length, 2);
     assert.equal(restored.find(q => q.id === saved.id).name, 'Renamed');
     assert.equal(restored.find(q => q.id === saved.id).rate.usdCad, '1.38');
+    assert.equal(restored.find(q => q.id === saved.id).operator, 'Aaron');
     const oldQuotePdf = (await call('POST', `/api/quotes/${saved.id}/pdf/save`)).json();
     assert.equal(oldQuotePdf.saved, true);
     assert.equal(suggestedNames.at(-1), '2026120101_Renamed_YVR-LAX.pdf');
