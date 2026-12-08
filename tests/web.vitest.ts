@@ -53,7 +53,7 @@ it('成本与报价均显示币种、数量、单价和自动总金额', async (
   const css = readFileSync('styles.css', 'utf8');
   expect(css).toMatch(/\.charges-grid \.line-category-currency\{[^}]*grid-template-columns:minmax\(0,1fr\) 104px/);
   expect(css).toMatch(/\.charges-grid \.line-amounts\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
-  expect(css).toMatch(/\.charges-grid \.line-row \.mobile-label input,\.charges-grid \.line-row \.mobile-label select\{margin-top:6px\}/);
+  expect(css).toMatch(/\.charges-grid \.line-row \.mobile-label input,\.charges-grid \.line-row \.mobile-label select\{display:block;width:100%;max-width:100%;margin-top:6px\}/);
   expect(css).toMatch(/\.charges-grid \.line-amounts input\{height:42px\}/);
   expect(wrapper.findAll('.line-amounts input[readonly]')).toHaveLength(2);
   wrapper.unmount();
