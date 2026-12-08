@@ -7,8 +7,6 @@ services:
     startCommand: node server/start.mjs
     healthCheckPath: /health
     envVars:
-      - key: QUOTE_STUDIO_PUBLIC_ORIGIN
-        sync: false
       - key: QUOTE_STUDIO_PASSWORD
         sync: false
       - key: QUOTE_STUDIO_DATA_DIR

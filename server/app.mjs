@@ -15,6 +15,10 @@ export function defaultDataDir() {
   return join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'quote-studio-web');
 }
 
+export function publicOriginFromEnv(env) {
+  return env.RENDER_EXTERNAL_URL || env.QUOTE_STUDIO_PUBLIC_ORIGIN;
+}
+
 function validCredentials(header, password) {
   if (!header?.startsWith('Basic ')) return false;
   let decoded;

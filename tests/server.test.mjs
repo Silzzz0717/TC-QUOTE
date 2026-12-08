@@ -4,13 +4,18 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { createServer } from '../server/app.mjs';
+import { createServer, publicOriginFromEnv } from '../server/app.mjs';
 import { savePdfWithDialog } from '../server/save-pdf.mjs';
 
 const host = { host: '127.0.0.1:8787', origin: 'http://127.0.0.1:8787' };
 const quote = { name: 'Test Agent', operator: 'Aaron', quoteDate: '2026-12-01', mode: '海运', origin: 'YVR', destination: 'LAX', validUntil: '', notes: '', currency: 'USD', outcome: null,
   rate: { usdCad: '1.38', date: '2026-12-01', source: '手动' },
   costs: [{ category: '运费', currency: 'CAD', amount: '138.00' }], prices: [{ category: '运费', currency: 'USD', amount: '200.00' }] };
+
+test('Render 公开网址覆盖错误的手动地址', () => {
+  assert.equal(publicOriginFromEnv({ RENDER_EXTERNAL_URL: 'https://tc-quote-80yz.onrender.com', QUOTE_STUDIO_PUBLIC_ORIGIN: 'https://tc-quote.onrender.com' }), 'https://tc-quote-80yz.onrender.com');
+  assert.equal(publicOriginFromEnv({ QUOTE_STUDIO_PUBLIC_ORIGIN: 'https://example.com' }), 'https://example.com');
+});
 
 test('本机网页 API 保存、重启、筛选数据源及备份恢复', async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'quote-web-'));

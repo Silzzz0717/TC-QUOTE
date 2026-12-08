@@ -1,8 +1,8 @@
-import { createServer } from './app.mjs';
+import { createServer, publicOriginFromEnv } from './app.mjs';
 import { spawn } from 'node:child_process';
 import { platform } from 'node:os';
 
-const publicOrigin = process.env.QUOTE_STUDIO_PUBLIC_ORIGIN;
+const publicOrigin = publicOriginFromEnv(process.env);
 const port = Number(process.env.PORT || 8787);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT 必须是有效端口');
 const server = await createServer({ dataDir: process.env.QUOTE_STUDIO_DATA_DIR, port, publicOrigin, accessPassword: process.env.QUOTE_STUDIO_PASSWORD });

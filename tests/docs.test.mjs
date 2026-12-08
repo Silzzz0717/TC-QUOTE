@@ -41,10 +41,11 @@ test('团队部署配置包含持久化磁盘、认证变量和运行检查', ()
   const readme = readFileSync('README.md', 'utf8');
   assert.match(blueprint, /type: web/);
   assert.match(blueprint, /healthCheckPath: \/health/);
-  assert.match(blueprint, /QUOTE_STUDIO_PUBLIC_ORIGIN/);
   assert.match(blueprint, /QUOTE_STUDIO_PASSWORD/);
+  assert.doesNotMatch(blueprint, /QUOTE_STUDIO_PUBLIC_ORIGIN/);
   assert.match(blueprint, /mountPath: \/var\/data/);
   assert.match(blueprint, /QUOTE_STUDIO_DATA_DIR\n\s+value: \/var\/data/);
   assert.match(readme, /Render Web Service/);
+  assert.match(readme, /RENDER_EXTERNAL_URL/);
   assert.match(readme, /持久化磁盘/);
 });
