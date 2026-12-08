@@ -51,7 +51,9 @@ it('成本与报价均显示币种、数量、单价和自动总金额', async (
   expect(wrapper.findAll('.line-category-currency').map(row => row.findAll('label').map(label => label.element.firstChild?.textContent?.trim()))).toEqual([['类目', '币种'], ['类目', '币种']]);
   expect(wrapper.findAll('.line-amounts').map(row => row.findAll('label').map(label => label.element.firstChild?.textContent?.trim()))).toEqual([['单价', '数量', '总金额'], ['单价', '数量', '总金额']]);
   const css = readFileSync('styles.css', 'utf8');
-  expect(css).toMatch(/\.charges-grid \.line-category-currency\{[^}]*grid-template-columns:minmax\(0,1fr\) 104px/);
+  expect(css).toMatch(/\.charges-grid \.line-category-currency\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  expect(css).toMatch(/\.charges-grid \.line-category-currency \.mobile-label:first-child\{grid-column:span 2\}/);
+  expect(readFileSync('web/styles.css', 'utf8')).toMatch(/\.form-grid \.field select, \.charges-grid \.line-category-currency select \{ appearance: none; -webkit-appearance: none; padding-right: 34px; \}/);
   expect(css).toMatch(/\.charges-grid \.line-amounts\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   expect(css).toMatch(/\.charges-grid \.line-row \.mobile-label input,\.charges-grid \.line-row \.mobile-label select\{display:block;width:100%;max-width:100%;margin-top:6px\}/);
   expect(css).toMatch(/\.charges-grid \.line-amounts input\{height:42px\}/);
