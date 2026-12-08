@@ -2,8 +2,45 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { readFileSync } from 'node:fs';
 import App from '../web/App.vue';
+import { api } from '../web/api';
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+it('导出 PDF 时先选择本地文件夹，再取得 PDF 并写入所选文件', async () => {
+  const order: string[] = [];
+  const pdf = new Blob(['%PDF-test'], { type: 'application/pdf' });
+  const writable = { write: vi.fn(async (data: Blob) => { order.push('write'); expect(data).toBe(pdf); }), close: vi.fn(async () => { order.push('close'); }), abort: vi.fn() };
+  const picker = vi.fn(async (options) => {
+    order.push('picker');
+    expect(options.suggestedName).toBe('2026120401.pdf');
+    expect(options.types[0].accept).toEqual({ 'application/pdf': ['.pdf'] });
+    return { createWritable: vi.fn(async () => writable) };
+  });
+  vi.stubGlobal('showSaveFilePicker', picker);
+  vi.stubGlobal('fetch', vi.fn(async () => {
+    order.push('fetch');
+    return { ok: true, blob: async () => pdf };
+  }));
+  expect(await api.downloadPdf('quote-1', '2026120401.pdf')).toBe('saved');
+  expect(order).toEqual(['picker', 'fetch', 'write', 'close']);
+  expect(fetch).toHaveBeenCalledWith('/api/quotes/quote-1/pdf');
+});
+
+it('取消 PDF 保存窗口时不请求 PDF，也不下载文件', async () => {
+  vi.stubGlobal('showSaveFilePicker', vi.fn(async () => { throw new DOMException('Cancelled', 'AbortError'); }));
+  vi.stubGlobal('fetch', vi.fn());
+  expect(await api.downloadPdf('quote-1', '2026120401.pdf')).toBe('cancelled');
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it('浏览器阻止保存窗口时回退到下载', async () => {
+  vi.stubGlobal('showSaveFilePicker', vi.fn(async () => { throw new DOMException('Blocked', 'SecurityError'); }));
+  vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:pdf'), revokeObjectURL: vi.fn() });
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, blob: async () => new Blob(['%PDF-']), headers: new Headers() })));
+  expect(await api.downloadPdf('quote-1', '2026120401.pdf')).toBe('downloaded');
+  expect(click).toHaveBeenCalledOnce();
+});
 
 it('成本与报价的币种、金额使用等宽列，控件与标签间距一致', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => [] })));

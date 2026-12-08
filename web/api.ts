@@ -13,7 +13,33 @@ export const api = {
   deleteQuote: (id: string) => request<{ deleted: boolean }>(`/quotes/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   outcome: (id: string, value: string | null) => request<any>(`/quotes/${encodeURIComponent(id)}/outcome`, { method: 'PATCH', body: JSON.stringify({ outcome: value }) }),
   fetchRate: () => request<any>('/rate'),
-  async downloadPdf(id: string) {
+  async downloadPdf(id: string, suggestedName: string): Promise<'saved' | 'downloaded' | 'cancelled'> {
+    if (window.showSaveFilePicker) {
+      let handle: FileSystemFileHandle | undefined;
+      try {
+        handle = await window.showSaveFilePicker({
+          id: 'quote-pdf',
+          suggestedName,
+          types: [{ description: 'PDF 文件', accept: { 'application/pdf': ['.pdf'] } }],
+        });
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
+        if (!(error instanceof DOMException && error.name === 'SecurityError')) throw error;
+      }
+      if (handle) {
+        const response = await fetch(`/api/quotes/${encodeURIComponent(id)}/pdf`);
+        if (!response.ok) throw new Error('PDF 下载失败');
+        const writable = await handle.createWritable();
+        try {
+          await writable.write(await response.blob());
+          await writable.close();
+        } catch (error) {
+          await writable.abort().catch(() => {});
+          throw error;
+        }
+        return 'saved';
+      }
+    }
     const response = await fetch(`/api/quotes/${encodeURIComponent(id)}/pdf`);
     if (!response.ok) throw new Error('PDF 下载失败');
     const url = URL.createObjectURL(await response.blob());
@@ -23,6 +49,7 @@ export const api = {
     link.download = encodedName ? decodeURIComponent(encodedName) : 'quote.pdf';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return 'downloaded';
   },
   async exportBackup() {
     const data = await request<any>('/backup');

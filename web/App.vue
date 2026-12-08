@@ -90,7 +90,7 @@ async function deleteQuote() {
   try { await api.deleteQuote(quote.id); await refresh(); selectedId.value = ''; view.value = 'list'; notice.value = `报价 ${quote.code} 已删除`; }
   catch (e: any) { error.value = e.message || '删除报价失败'; }
 }
-async function exportPdf() { if (!selected.value?.id || pdfSaving.value) return; clearMessage(); pdfSaving.value = true; try { await api.downloadPdf(selected.value.id); notice.value = 'PDF 已下载'; } catch (e: any) { error.value = e.message || '下载 PDF 失败'; } finally { pdfSaving.value = false; } }
+async function exportPdf() { if (!selected.value?.id || pdfSaving.value) return; clearMessage(); pdfSaving.value = true; try { const result = await api.downloadPdf(selected.value.id, `${selected.value.code || 'quote'}.pdf`); if (result === 'saved') notice.value = 'PDF 已保存'; else if (result === 'downloaded') notice.value = 'PDF 已下载；如需选择文件夹，请在浏览器设置中启用“每次下载前询问保存位置”'; } catch (e: any) { error.value = e.message || '保存 PDF 失败'; } finally { pdfSaving.value = false; } }
 async function exportBackup() { clearMessage(); try { await api.exportBackup(); notice.value = '备份已下载'; } catch (e: any) { error.value = e.message; } }
 function restoreBackup() { backupInput.value?.click(); }
 async function importBackup(event: Event) { const input = event.target as HTMLInputElement; const file = input.files?.[0]; input.value = ''; if (!file) return; clearMessage(); if (!confirm('导入备份将替换当前全部报价。服务会先保存当前数据库的安全备份。继续吗？')) return; try { const result = await api.restoreBackup(file); await refresh(); view.value = 'list'; notice.value = `已恢复 ${result.count} 份报价；原数据库备份：${result.safetyBackup}`; } catch (e: any) { error.value = e.message; } }
