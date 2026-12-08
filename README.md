@@ -31,7 +31,7 @@ macOS 数据库位于 `~/Library/Application Support/Quote Studio Web/quotes.sql
 1. 将已测试并提交的代码推送到 GitHub：`git push origin main`。
 2. 登录 [Render Dashboard](https://dashboard.render.com/)，选择 **New → Blueprint**，连接 `Silzzz0717/TC-QUOTE`，选择仓库中的 `render.yaml`。
 3. 创建时只需填写 `QUOTE_STUDIO_PASSWORD`，使用至少 16 个字符的随机密码。应用自动使用 Render 提供的 `RENDER_EXTERNAL_URL` 作为公开网址，无须手动猜测或填写服务地址。已有服务中旧的 `QUOTE_STUDIO_PUBLIC_ORIGIN` 可以删除；Render 部署会优先使用真实网址。
-4. 确认使用带持久化磁盘的付费实例，并部署。Render 构建完成后，打开服务网址。浏览器弹出登录框时，用户名填 `team`，密码填上一步设置的值。把网址和密码通过私密渠道发给同事。
+4. 确认使用带持久化磁盘的付费实例，并部署。Render 构建完成后，打开服务网址。浏览器弹出登录框时，用户名填 `tcintlog`，密码填上一步设置的值。把网址和密码通过私密渠道发给同事。
 5. 在两台设备上分别新建和查看一份测试报价，确认共享正常；再导出 JSON 备份并保存到安全位置。以后推送到 `main` 会触发重新部署，磁盘上的 SQLite 数据仍会保留。
 
 这个方案使用一个团队共享密码，没有个人账号、权限分级或操作审计。公网模式只接受 HTTPS 网址，并检查请求来源。若需要按员工区分权限，应在投入正式使用前增加独立账号或公司单点登录。

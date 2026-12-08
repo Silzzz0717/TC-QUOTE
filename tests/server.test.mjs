@@ -76,7 +76,7 @@ test('公网模式要求 HTTPS 和强密码，保护网页与 API，并在持久
   const dataDir = mkdtempSync(join(tmpdir(), 'quote-public-'));
   const origin = 'https://tc-quote.onrender.com';
   const options = { dataDir, distDir: join(process.cwd(), 'dist/web'), publicOrigin: origin, accessPassword: 'correct-horse-battery-staple' };
-  const headers = { host: 'tc-quote.onrender.com', origin, authorization: `Basic ${Buffer.from('team:correct-horse-battery-staple').toString('base64')}` };
+  const headers = { host: 'tc-quote.onrender.com', origin, authorization: `Basic ${Buffer.from('tcintlog:correct-horse-battery-staple').toString('base64')}` };
   let app;
   try {
     await assert.rejects(createServer({ ...options, accessPassword: 'short' }), /至少 16 个字符/);
@@ -86,6 +86,7 @@ test('公网模式要求 HTTPS 和强密码，保护网页与 API，并在持久
     const unauthenticated = await app.inject({ method: 'GET', url: '/', headers: { host: headers.host } });
     assert.equal(unauthenticated.statusCode, 401);
     assert.match(unauthenticated.headers['www-authenticate'], /Basic/);
+    assert.equal((await app.inject({ method: 'GET', url: '/api/quotes', headers: { ...headers, authorization: `Basic ${Buffer.from('team:correct-horse-battery-staple').toString('base64')}` } })).statusCode, 401);
     assert.equal((await app.inject({ method: 'GET', url: '/api/quotes', headers: { ...headers, authorization: 'Basic dGVhbTp3cm9uZw==' } })).statusCode, 401);
     assert.equal((await app.inject({ method: 'GET', url: '/api/quotes', headers: { ...headers, host: 'evil.example' } })).statusCode, 403);
     assert.equal((await app.inject({ method: 'POST', url: '/api/quotes', headers: { ...headers, origin: 'https://evil.example' }, payload: quote })).statusCode, 403);

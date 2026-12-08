@@ -25,7 +25,7 @@ function validCredentials(header, password) {
   try { decoded = Buffer.from(header.slice(6), 'base64').toString('utf8'); }
   catch { return false; }
   const separator = decoded.indexOf(':');
-  if (separator < 0 || decoded.slice(0, separator) !== 'team') return false;
+  if (separator < 0 || decoded.slice(0, separator) !== 'tcintlog') return false;
   const given = Buffer.from(decoded.slice(separator + 1));
   const expected = Buffer.from(password);
   return given.length === expected.length && timingSafeEqual(given, expected);
