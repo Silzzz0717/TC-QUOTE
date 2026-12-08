@@ -42,6 +42,7 @@ test('本机网页 API 保存、重启、筛选数据源及备份恢复', async 
     assert.match(pdf.headers['content-disposition'], /filename\*=UTF-8''2026120101_Test%20Agent_YVR-LAX\.pdf/);
     assert.equal(pdf.rawPayload.subarray(0, 5).toString(), '%PDF-');
     assert.ok(pdf.rawPayload.length > 1000);
+    assert.ok(pdf.rawPayload.includes(Buffer.from('NotoSansSC')), 'PDF 使用仓库自带的跨平台中文字体');
     const savedPdf = (await call('POST', `/api/quotes/${saved.id}/pdf/save`)).json();
     assert.deepEqual(savedPdf, { saved: true, path: join(dataDir, 'Custom Quote.pdf') });
     assert.equal(suggestedNames.at(-1), '2026120101_Test Agent_YVR-LAX.pdf');

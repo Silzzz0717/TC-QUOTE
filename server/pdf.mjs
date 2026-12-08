@@ -1,20 +1,17 @@
 import { PDFDocument } from 'pdfkit';
-import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cadUsdRate, totals } from '../src/domain.mjs';
 
 const logo = fileURLToPath(new URL('../web/assets/tc-international-logo.png', import.meta.url));
-const fontFile = ['/System/Library/Fonts/Hiragino Sans GB.ttc', '/System/Library/Fonts/STHeiti Medium.ttc'].find(existsSync);
-const fontName = fontFile?.includes('Hiragino') ? 'HiraginoSansGB-W3' : 'STHeitiSC-Medium';
+const fontFile = fileURLToPath(new URL('./fonts/NotoSansSC-Regular.otf', import.meta.url));
 const red = '#ae1018';
 const ink = '#28343c';
 const muted = '#73828a';
 const money = (value, currency) => new Intl.NumberFormat('en-CA', { style: 'currency', currency }).format(Number(value));
 
 export async function quotePdf(quote) {
-  if (!fontFile) throw new Error('未找到可用于生成中文 PDF 的系统字体');
   const doc = new PDFDocument({ size: 'A4', margin: 40, autoFirstPage: false, info: { Title: `内部报价存档 ${quote.code}` } });
-  doc.registerFont('body', fontFile, fontName);
+  doc.registerFont('body', fontFile);
   const chunks = [];
   doc.on('data', chunk => chunks.push(chunk));
   const completed = new Promise((resolve, reject) => {
