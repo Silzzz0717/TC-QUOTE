@@ -104,6 +104,19 @@ test('公网模式要求 HTTPS 和强密码，保护网页与 API，并在持久
   } finally { await app?.close(); rmSync(dataDir, { recursive: true, force: true }); }
 });
 
+test('API 保存数量与单价，忽略客户端传入的错误总金额', async () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'quote-quantity-'));
+  const app = await createServer({ dataDir, distDir: join(process.cwd(), 'dist/web') });
+  try {
+    const payload = { ...quote, costs: [{ category: '运费', currency: 'CAD', quantity: '2', unitPrice: '138.00', amount: '1.00' }], prices: [{ category: '运费', currency: 'USD', quantity: '3', unitPrice: '200.00', amount: '1.00' }] };
+    const saved = (await app.inject({ method: 'POST', url: '/api/quotes', headers: host, payload })).json();
+    assert.equal(saved.costs[0].amount, '276.00');
+    assert.equal(saved.prices[0].amount, '600.00');
+    assert.deepEqual([saved.costs[0].quantity, saved.costs[0].unitPrice], ['2', '138.00']);
+    assert.equal((await app.inject({ method: 'GET', url: `/api/quotes/${saved.id}/pdf`, headers: host })).statusCode, 200);
+  } finally { await app.close(); rmSync(dataDir, { recursive: true, force: true }); }
+});
+
 test('保存报价时同名代理忽略大小写并沿用首次录入的名称', async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'quote-agent-name-'));
   const app = await createServer({ dataDir, distDir: join(process.cwd(), 'dist/web') });

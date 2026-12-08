@@ -1,7 +1,7 @@
 import Decimal from 'decimal.js';
 
-export const SCHEMA_VERSION = 1;
-export const DATABASE_VERSION = 3;
+export const SCHEMA_VERSION = 2;
+export const DATABASE_VERSION = 4;
 export const CURRENCIES = ['USD', 'CAD'];
 export const MODES = ['海运', '空运', '陆运'];
 export const OPERATORS = ['Aaron', 'Cole'];
@@ -29,6 +29,7 @@ export function quoteCode(quote, existing) {
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const amountPattern = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
+const quantityPattern = /^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/;
 const ratePattern = /^(?:0|[1-9]\d*)(?:\.\d{1,8})?$/;
 const reciprocalRate = (value, decimals = 8) => {
   if (!ratePattern.test(String(value))) return '';
@@ -53,6 +54,15 @@ const validDate = value => {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 };
 
+export const lineQuantity = line => line.quantity ?? '1';
+export const lineUnitPrice = line => line.unitPrice ?? line.amount;
+export function lineAmount(line) {
+  const quantity = String(lineQuantity(line));
+  const unitPrice = String(lineUnitPrice(line) ?? '');
+  if (!quantityPattern.test(quantity) || new Decimal(quantity).lte(0) || !amountPattern.test(unitPrice)) return '';
+  return new Decimal(quantity).mul(unitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
+}
+
 export function validateQuote(q) {
   if (!q || typeof q !== 'object') throw new Error('报价格式无效');
   for (const [key, label] of [['name', '代理'], ['origin', '起运地'], ['destination', '目的地']]) {
@@ -74,7 +84,9 @@ export function validateQuote(q) {
       if (typeof line.category !== 'string' || line.category.length > 100) throw new Error('费用类目无效');
       required(line.category, '费用类目');
       if (!CURRENCIES.includes(line.currency) || (side === 'prices' && line.currency !== q.currency)) throw new Error('费用币种无效');
-      if (!amountPattern.test(String(line.amount))) throw new Error('金额应为非负数，最多两位小数');
+      if (!quantityPattern.test(String(lineQuantity(line))) || new Decimal(lineQuantity(line)).lte(0)) throw new Error('数量必须大于零，最多四位小数');
+      if (!amountPattern.test(String(lineUnitPrice(line) ?? ''))) throw new Error('单价应为非负数，最多两位小数');
+      if (!lineAmount(line)) throw new Error('费用总金额无效');
     }
   }
 }
@@ -83,7 +95,7 @@ export function totals(q) {
   validateQuote(q);
   const rate = new Decimal(q.rate.usdCad);
   const convert = line => {
-    const value = new Decimal(line.amount);
+    const value = new Decimal(lineAmount(line));
     if (line.currency === q.currency) return value;
     return q.currency === 'CAD' ? value.mul(rate) : value.div(rate);
   };

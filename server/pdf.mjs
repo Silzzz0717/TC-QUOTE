@@ -1,6 +1,6 @@
 import { PDFDocument } from 'pdfkit';
 import { fileURLToPath } from 'node:url';
-import { cadUsdRate, totals } from '../src/domain.mjs';
+import { cadUsdRate, lineAmount, lineQuantity, lineUnitPrice, totals } from '../src/domain.mjs';
 
 const logo = fileURLToPath(new URL('../web/assets/tc-international-logo.png', import.meta.url));
 const fontFile = fileURLToPath(new URL('./fonts/NotoSansSC-Regular.otf', import.meta.url));
@@ -45,14 +45,16 @@ export async function quotePdf(quote) {
       const x = 40 + side * 263;
       text(headings[side], x + 9, y, 235, 11, ink);
       doc.fillColor('#f3f5f6').rect(x, y + 23, 252, 25).fill();
-      text('费用类目', x + 9, y + 30, 102, 9, muted);
-      text('币种', x + 115, y + 30, 35, 9, muted);
-      text('整票金额', x + 156, y + 30, 87, 9, muted, 'right');
+      text('费用类目', x + 9, y + 30, 75, 9, muted);
+      text('数量', x + 83, y + 30, 35, 9, muted, 'right');
+      text('单价', x + 119, y + 30, 65, 9, muted, 'right');
+      text('总金额', x + 185, y + 30, 58, 9, muted, 'right');
       lines.slice(offset, offset + count).forEach((item, i) => {
         const rowY = y + 49 + i * 31;
-        text(item.category, x + 9, rowY + 7, 100, 9);
-        text(item.currency, x + 115, rowY + 7, 38, 9, muted);
-        text(money(item.amount, item.currency), x + 154, rowY + 7, 89, 9, ink, 'right');
+        text(item.category, x + 9, rowY + 7, 73, 9);
+        text(lineQuantity(item), x + 83, rowY + 7, 35, 9, muted, 'right');
+        text(money(lineUnitPrice(item), item.currency), x + 119, rowY + 7, 65, 9, muted, 'right');
+        text(money(lineAmount(item), item.currency), x + 185, rowY + 7, 58, 9, ink, 'right');
         doc.strokeColor('#edf0f1').moveTo(x, rowY + 30).lineTo(x + 252, rowY + 30).stroke();
       });
     });

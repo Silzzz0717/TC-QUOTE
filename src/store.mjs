@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { DATABASE_VERSION, SCHEMA_VERSION, canonicalAgentName, quoteCode, totals, validateQuote } from './domain.mjs';
+import { DATABASE_VERSION, SCHEMA_VERSION, canonicalAgentName, lineAmount, lineQuantity, lineUnitPrice, quoteCode, totals, validateQuote } from './domain.mjs';
 
 export class QuoteStore {
   constructor(path) {
@@ -22,10 +22,11 @@ export class QuoteStore {
       CREATE TABLE lines (
         id TEXT PRIMARY KEY, quote_id TEXT NOT NULL REFERENCES quotes(id) ON DELETE CASCADE,
         side TEXT NOT NULL, position INTEGER NOT NULL, category TEXT NOT NULL,
-        currency TEXT NOT NULL, amount TEXT NOT NULL
+        currency TEXT NOT NULL, amount TEXT NOT NULL,
+        quantity TEXT NOT NULL, unit_price TEXT NOT NULL
       );
       CREATE INDEX lines_quote ON lines(quote_id);
-      PRAGMA user_version = 3;`);
+      PRAGMA user_version = 4;`);
     } else if (version === 1) {
       const backupPath = `${path}.before-code-migration-v1.sqlite`;
       if (path !== ':memory:' && !existsSync(backupPath)) this.db.prepare('VACUUM INTO ?').run(backupPath);
@@ -49,6 +50,12 @@ export class QuoteStore {
         this.db.pragma('user_version = 3');
       })();
     }
+    if (version > 0 && version < 4) {
+      this.db.transaction(() => {
+        this.db.exec("ALTER TABLE lines ADD COLUMN quantity TEXT NOT NULL DEFAULT '1'; ALTER TABLE lines ADD COLUMN unit_price TEXT NOT NULL DEFAULT '0'; UPDATE lines SET unit_price = amount");
+        this.db.pragma('user_version = 4');
+      })();
+    }
     this.db.exec('CREATE TABLE IF NOT EXISTS retired_quote_codes (code TEXT PRIMARY KEY)');
   }
 
@@ -61,7 +68,7 @@ export class QuoteStore {
   get(id) {
     const q = this.db.prepare('SELECT * FROM quotes WHERE id = ?').get(id);
     if (!q) return null;
-    const lines = this.db.prepare('SELECT id, side, category, currency, amount FROM lines WHERE quote_id = ? ORDER BY position').all(id);
+    const lines = this.db.prepare('SELECT id, side, category, currency, amount, quantity, unit_price AS unitPrice FROM lines WHERE quote_id = ? ORDER BY position').all(id);
     return { id: q.id, code: q.code, name: q.name, operator: q.operator, quoteDate: q.quote_date, mode: q.mode,
       origin: q.origin, destination: q.destination, validUntil: q.valid_until,
       notes: q.notes, currency: q.currency, outcome: q.outcome,
@@ -91,9 +98,9 @@ export class QuoteStore {
         createdAt: now, updatedAt: now,
       });
       this.db.prepare('DELETE FROM lines WHERE quote_id = ?').run(id);
-      const insert = this.db.prepare('INSERT INTO lines (id, quote_id, side, position, category, currency, amount) VALUES (?, ?, ?, ?, ?, ?, ?)');
+      const insert = this.db.prepare('INSERT INTO lines (id, quote_id, side, position, category, currency, amount, quantity, unit_price) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
       for (const side of ['costs', 'prices']) input[side].forEach((line, position) =>
-        insert.run(randomUUID(), id, side, position, line.category.trim(), line.currency, String(line.amount)));
+        insert.run(randomUUID(), id, side, position, line.category.trim(), line.currency, lineAmount(line), String(lineQuantity(line)), String(lineUnitPrice(line))));
       return this.get(id);
     })();
   }
@@ -118,7 +125,7 @@ export class QuoteStore {
   exportBackup() { return { format: 'freight-quotes-backup', version: SCHEMA_VERSION, exportedAt: new Date().toISOString(), quotes: this.list() }; }
 
   validateBackup(data) {
-    if (!data || data.format !== 'freight-quotes-backup' || data.version !== SCHEMA_VERSION || !Array.isArray(data.quotes)) throw new Error('备份格式或版本不受支持');
+    if (!data || data.format !== 'freight-quotes-backup' || ![1, SCHEMA_VERSION].includes(data.version) || !Array.isArray(data.quotes)) throw new Error('备份格式或版本不受支持');
     const codes = new Set(), ids = new Set();
     for (const q of data.quotes) {
       validateQuote(q);
@@ -144,9 +151,9 @@ export class QuoteStore {
           q.id, code, q.name, q.operator || '', q.quoteDate, q.mode, q.origin, q.destination,
           q.validUntil || '', q.notes || '', q.currency, q.outcome ?? null,
           String(q.rate.usdCad), q.rate.date, q.rate.source, now, now);
-        const insert = this.db.prepare('INSERT INTO lines VALUES (?, ?, ?, ?, ?, ?, ?)');
+        const insert = this.db.prepare('INSERT INTO lines (id, quote_id, side, position, category, currency, amount, quantity, unit_price) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
         for (const side of ['costs', 'prices']) q[side].forEach((line, position) =>
-          insert.run(randomUUID(), q.id, side, position, line.category, line.currency, String(line.amount)));
+          insert.run(randomUUID(), q.id, side, position, line.category, line.currency, lineAmount(line), String(lineQuantity(line)), String(lineUnitPrice(line))));
       }
     })();
     return data.quotes.length;

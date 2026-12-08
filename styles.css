@@ -37,6 +37,7 @@
 .charges-grid .line-row .mobile-label input,.charges-grid .line-row .mobile-label select{margin-top:6px}
 .charges-grid .line-amounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .charges-grid .line-amounts select,.charges-grid .line-amounts input{height:42px}
+.charges-grid .line-amounts input[readonly]{background:#f8f9f9;color:#334e58;font-weight:700;cursor:default}
 .charges-grid .line-row .remove-line{color:#9aadb4;line-height:1;padding:0 4px}
 .charges-grid .line-row .remove-line:not(:disabled):hover{color:#bd6460}
 @media(max-width:1180px){.form-layout{grid-template-columns:1fr}.summary-column{position:static;grid-row:1}.summary-card{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.summary-card h2,.summary-kicker,.summary-route,.summary-divider,.summary-card p{grid-column:1/-1}.summary-card h2{margin-bottom:12px}.summary-card .summary-divider{margin:13px 0}}
