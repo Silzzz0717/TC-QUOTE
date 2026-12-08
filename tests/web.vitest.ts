@@ -52,7 +52,7 @@ it('成本与报价均显示币种、数量、单价和自动总金额', async (
     ['币种', '数量', '单价', '总金额'], ['币种', '数量', '单价', '总金额'],
   ]);
   const css = readFileSync('styles.css', 'utf8');
-  expect(css).toMatch(/\.charges-grid \.line-amounts\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  expect(css).toMatch(/\.charges-grid \.line-amounts\{[^}]*grid-template-columns:minmax\(0,1\.05fr\) minmax\(0,\.8fr\) minmax\(0,1fr\) minmax\(0,1\.1fr\)/);
   expect(css).toMatch(/\.charges-grid \.line-row \.mobile-label input,\.charges-grid \.line-row \.mobile-label select\{margin-top:6px\}/);
   expect(css).toMatch(/\.charges-grid \.line-amounts select,\.charges-grid \.line-amounts input\{height:42px\}/);
   expect(wrapper.findAll('.line-amounts input[readonly]')).toHaveLength(2);
@@ -245,6 +245,7 @@ it('网页可新建报价、查看内部存档、标记成交并下载 PDF', asy
   expect(wrapper.findAll('.document-grid > div')).toHaveLength(4);
   expect(wrapper.find('.document-grid').text()).not.toContain('有效期');
   expect(wrapper.findAll('.document-charges > .detail-block').map(block => block.find('h3').text())).toEqual(['成本明细', '报价明细']);
+  expect(wrapper.find('.detail-table').findAll('th').map(cell => cell.text())).toEqual(['费用类目', '币种', '数量', '单价', '总金额']);
   expect(wrapper.find('.document-route').text()).toBe('YVR→LAX');
   expect(wrapper.find('.document-totals .margin-highlight').text()).toContain('利润率');
   expect(wrapper.find('.document-totals .total-highlight').text()).toContain('预计利润');
