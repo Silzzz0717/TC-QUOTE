@@ -1,0 +1,19 @@
+services:
+  - type: web
+    runtime: node
+    name: tc-quote
+    plan: starter
+    buildCommand: npm install -g pnpm@11 && pnpm install --frozen-lockfile && pnpm build
+    startCommand: node server/start.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: QUOTE_STUDIO_PUBLIC_ORIGIN
+        sync: false
+      - key: QUOTE_STUDIO_PASSWORD
+        sync: false
+      - key: QUOTE_STUDIO_DATA_DIR
+        value: /var/data
+    disk:
+      name: quotes
+      mountPath: /var/data
+      sizeGB: 5

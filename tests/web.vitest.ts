@@ -143,8 +143,11 @@ it('报出价格的币种决定整份报价币种并同步所有售价行', asyn
   wrapper.unmount();
 });
 
-it('网页可新建报价、查看内部存档、标记成交并保存 PDF', async () => {
+it('网页可新建报价、查看内部存档、标记成交并下载 PDF', async () => {
   const quotes: any[] = [];
+  const createObjectURL = vi.fn(() => 'blob:pdf');
+  vi.stubGlobal('URL', { createObjectURL, revokeObjectURL: vi.fn() });
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
   vi.stubGlobal('fetch', vi.fn(async (path: string, options: any = {}) => {
     let body: any;
     if (path === '/api/rate') body = { usdCad: '1.38', date: '2026-12-01', source: 'Valet' };
@@ -153,10 +156,7 @@ it('网页可新建报价、查看内部存档、标记成交并保存 PDF', asy
       body = { ...JSON.parse(options.body), id: 'q1', code: '2026120101' };
       quotes.splice(0, quotes.length, body);
     } else if (path === '/api/quotes') body = quotes;
-    else if (path === '/api/quotes/q1/pdf/save') {
-      if (options.headers.has('Content-Type') && options.body == null) body = { error: "Body cannot be empty when content-type is set to 'application/json'" };
-      else body = { saved: true, path: '/Users/test/Documents/My Quote.pdf' };
-    }
+    else if (path === '/api/quotes/q1/pdf') return { ok: true, blob: async () => new Blob(['%PDF-']), headers: new Headers({ 'Content-Disposition': "attachment; filename*=UTF-8''My%20Quote.pdf" }) };
     else if (path.endsWith('/outcome')) { quotes[0].outcome = JSON.parse(options.body).outcome; body = quotes[0]; }
     else throw new Error(`Unexpected request: ${path}`);
     return { ok: !body.error, json: async () => body };
@@ -213,11 +213,11 @@ it('网页可新建报价、查看内部存档、标记成交并保存 PDF', asy
   expect(wrapper.find('.document .outcome-tag').text()).toBe('已成交');
   await wrapper.find('.detail-heading .primary').trigger('click');
   await flushPromises();
-  expect(fetch).toHaveBeenCalledWith('/api/quotes/q1/pdf/save', expect.objectContaining({ method: 'POST' }));
-  const pdfRequest = vi.mocked(fetch).mock.calls.find(([path]) => path === '/api/quotes/q1/pdf/save');
-  expect(pdfRequest?.[1]?.headers).toBeInstanceOf(Headers);
-  expect((pdfRequest?.[1]?.headers as Headers).has('Content-Type')).toBe(false);
-  expect(wrapper.find('[role="status"]').text()).toContain('My Quote.pdf');
+  expect(fetch).toHaveBeenCalledWith('/api/quotes/q1/pdf');
+  expect(createObjectURL).toHaveBeenCalledOnce();
+  expect(click).toHaveBeenCalledOnce();
+  expect((click.mock.instances[0] as HTMLAnchorElement).download).toBe('My Quote.pdf');
+  expect(wrapper.find('[role="status"]').text()).toContain('PDF 已下载');
   await wrapper.find('.detail-heading .subtle').trigger('click');
   expect(wrapper.text()).toContain('编辑报价');
   wrapper.unmount();

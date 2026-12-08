@@ -67,6 +67,36 @@ test('本机网页 API 保存、重启、筛选数据源及备份恢复', async 
   } finally { await app?.close(); rmSync(dataDir, { recursive: true, force: true }); }
 });
 
+test('公网模式要求 HTTPS 和强密码，保护网页与 API，并在持久目录共享报价', async () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'quote-public-'));
+  const origin = 'https://tc-quote.onrender.com';
+  const options = { dataDir, distDir: join(process.cwd(), 'dist/web'), publicOrigin: origin, accessPassword: 'correct-horse-battery-staple' };
+  const headers = { host: 'tc-quote.onrender.com', origin, authorization: `Basic ${Buffer.from('team:correct-horse-battery-staple').toString('base64')}` };
+  let app;
+  try {
+    await assert.rejects(createServer({ ...options, accessPassword: 'short' }), /至少 16 个字符/);
+    await assert.rejects(createServer({ ...options, publicOrigin: 'http://tc-quote.onrender.com' }), /HTTPS/);
+    app = await createServer(options);
+    assert.equal((await app.inject({ method: 'GET', url: '/health' })).statusCode, 200);
+    const unauthenticated = await app.inject({ method: 'GET', url: '/', headers: { host: headers.host } });
+    assert.equal(unauthenticated.statusCode, 401);
+    assert.match(unauthenticated.headers['www-authenticate'], /Basic/);
+    assert.equal((await app.inject({ method: 'GET', url: '/api/quotes', headers: { ...headers, authorization: 'Basic dGVhbTp3cm9uZw==' } })).statusCode, 401);
+    assert.equal((await app.inject({ method: 'GET', url: '/api/quotes', headers: { ...headers, host: 'evil.example' } })).statusCode, 403);
+    assert.equal((await app.inject({ method: 'POST', url: '/api/quotes', headers: { ...headers, origin: 'https://evil.example' }, payload: quote })).statusCode, 403);
+    assert.equal((await app.inject({ method: 'POST', url: '/api/quotes', headers: { host: headers.host, authorization: headers.authorization }, payload: quote })).statusCode, 403);
+    assert.equal((await app.inject({ method: 'GET', url: '/', headers })).statusCode, 200);
+    assert.equal((await app.inject({ method: 'GET', url: '/', headers })).headers['cache-control'], 'no-store');
+    const saved = (await app.inject({ method: 'POST', url: '/api/quotes', headers, payload: quote })).json();
+    assert.equal(saved.code, '2026120101');
+    assert.equal((await app.inject({ method: 'GET', url: `/api/quotes/${saved.id}/pdf`, headers })).statusCode, 200);
+    assert.equal((await app.inject({ method: 'POST', url: `/api/quotes/${saved.id}/pdf/save`, headers })).statusCode, 404);
+    await app.close();
+    app = await createServer(options);
+    assert.equal((await app.inject({ method: 'GET', url: '/api/quotes', headers })).json()[0].id, saved.id);
+  } finally { await app?.close(); rmSync(dataDir, { recursive: true, force: true }); }
+});
+
 test('保存报价时同名代理忽略大小写并沿用首次录入的名称', async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'quote-agent-name-'));
   const app = await createServer({ dataDir, distDir: join(process.cwd(), 'dist/web') });

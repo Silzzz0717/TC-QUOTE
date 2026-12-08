@@ -1,6 +1,6 @@
-# Quote Studio · 本机网页报价工具
+# Quote Studio · 共享网页报价工具
 
-面向单机单人的货代代理报价工具。产品规则见 [产品设计](PRODUCT_DESIGN.md)，实现方案见 [技术方案](docs/TECHNICAL_DESIGN.md)。报价保存在本机 SQLite 数据库，网页只通过 `127.0.0.1` 访问本机服务。
+货代代理报价工具。产品规则见 [产品设计](PRODUCT_DESIGN.md)，实现方案见 [技术方案](docs/TECHNICAL_DESIGN.md)。本地运行时只允许本机访问；也可部署为带共享密码的团队网页，所有同事使用同一份 SQLite 数据。
 
 ## 使用
 
@@ -22,7 +22,19 @@
 
 macOS 数据库位于 `~/Library/Application Support/Quote Studio Web/quotes.sqlite`；其他系统使用相应的应用数据目录。首次使用时列表为空，不会自动导入旧 Demo 的模拟数据。旧桌面版导出的 JSON 备份可通过“导入备份”恢复；导入前服务会另存当前数据库副本。建议定期点击“导出备份”，将 JSON 文件保存在其他位置。
 
-新建报价时自动尝试获取加拿大央行汇率，失败后可手动填写。详情页点击“导出 PDF”会弹出 macOS“另存为”窗口，可选择文件夹并修改 PDF 文件名；报价记录和编号不会因此改变。文档包含成本、售价、汇率及预计利润。
+新建报价时自动尝试获取加拿大央行汇率，失败后可手动填写。详情页点击“导出 PDF”会下载到当前浏览器；报价记录和编号不会因此改变。文档包含成本、售价、汇率及预计利润。
+
+## 部署为团队网页（Render）
+
+此项目不能作为 GitHub Pages 静态站点运行，因为它需要 Node API 和 SQLite。仓库根目录的 `render.yaml` 配置一个 Render Web Service 和持久化磁盘。持久化磁盘需要付费实例；未挂载磁盘会在重新部署后丢失报价。
+
+1. 将已测试并提交的代码推送到 GitHub：`git push origin main`。
+2. 登录 [Render Dashboard](https://dashboard.render.com/)，选择 **New → Blueprint**，连接 `Silzzz0717/TC-QUOTE`，选择仓库中的 `render.yaml`。
+3. 创建时填写两个环境变量：`QUOTE_STUDIO_PUBLIC_ORIGIN` 为最终网址，例如 `https://tc-quote.onrender.com`（不要加末尾斜杠）；`QUOTE_STUDIO_PASSWORD` 为至少 16 个字符的随机密码。网址须与 Render 实际分配的服务网址完全一致。如果名称已被占用，先修改服务名或创建后在 Environment 中修改网址，再部署。
+4. 确认使用带持久化磁盘的付费实例，并部署。Render 构建完成后，打开服务网址。浏览器弹出登录框时，用户名填 `team`，密码填上一步设置的值。把网址和密码通过私密渠道发给同事。
+5. 在两台设备上分别新建和查看一份测试报价，确认共享正常；再导出 JSON 备份并保存到安全位置。以后推送到 `main` 会触发重新部署，磁盘上的 SQLite 数据仍会保留。
+
+这个方案使用一个团队共享密码，没有个人账号、权限分级或操作审计。公网模式只接受 HTTPS 网址，并检查请求来源。若需要按员工区分权限，应在投入正式使用前增加独立账号或公司单点登录。
 
 ## 验证
 

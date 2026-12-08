@@ -13,7 +13,17 @@ export const api = {
   deleteQuote: (id: string) => request<{ deleted: boolean }>(`/quotes/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   outcome: (id: string, value: string | null) => request<any>(`/quotes/${encodeURIComponent(id)}/outcome`, { method: 'PATCH', body: JSON.stringify({ outcome: value }) }),
   fetchRate: () => request<any>('/rate'),
-  savePdf: (id: string) => request<{ saved: boolean; path?: string }>(`/quotes/${encodeURIComponent(id)}/pdf/save`, { method: 'POST' }),
+  async downloadPdf(id: string) {
+    const response = await fetch(`/api/quotes/${encodeURIComponent(id)}/pdf`);
+    if (!response.ok) throw new Error('PDF 下载失败');
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    const encodedName = response.headers.get('Content-Disposition')?.match(/filename\*=UTF-8''([^;]+)/)?.[1];
+    link.download = encodedName ? decodeURIComponent(encodedName) : 'quote.pdf';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
   async exportBackup() {
     const data = await request<any>('/backup');
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));

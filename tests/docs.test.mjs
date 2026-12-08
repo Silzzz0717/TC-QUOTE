@@ -35,3 +35,16 @@ test('产品和技术方案描述当前本机报价流程', () => {
   ]) assert.match(technical, pattern, `技术文档缺少${label}`);
   assert.doesNotMatch(product, /当前 Demo|正式 MVP 方向/);
 });
+
+test('团队部署配置包含持久化磁盘、认证变量和运行检查', () => {
+  const blueprint = readFileSync('render.yaml', 'utf8');
+  const readme = readFileSync('README.md', 'utf8');
+  assert.match(blueprint, /type: web/);
+  assert.match(blueprint, /healthCheckPath: \/health/);
+  assert.match(blueprint, /QUOTE_STUDIO_PUBLIC_ORIGIN/);
+  assert.match(blueprint, /QUOTE_STUDIO_PASSWORD/);
+  assert.match(blueprint, /mountPath: \/var\/data/);
+  assert.match(blueprint, /QUOTE_STUDIO_DATA_DIR\n\s+value: \/var\/data/);
+  assert.match(readme, /Render Web Service/);
+  assert.match(readme, /持久化磁盘/);
+});
