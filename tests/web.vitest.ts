@@ -48,13 +48,13 @@ it('成本与报价均显示币种、数量、单价和自动总金额', async (
   await flushPromises();
   await wrapper.find('.page-heading .primary').trigger('click');
   expect(wrapper.findAll('.line-amounts')).toHaveLength(2);
-  expect(wrapper.findAll('.line-amounts').map(row => row.findAll('label').map(label => label.element.firstChild?.textContent?.trim()))).toEqual([
-    ['币种', '数量', '单价', '总金额'], ['币种', '数量', '单价', '总金额'],
-  ]);
+  expect(wrapper.findAll('.line-category-currency').map(row => row.findAll('label').map(label => label.element.firstChild?.textContent?.trim()))).toEqual([['类目', '币种'], ['类目', '币种']]);
+  expect(wrapper.findAll('.line-amounts').map(row => row.findAll('label').map(label => label.element.firstChild?.textContent?.trim()))).toEqual([['单价', '数量', '总金额'], ['单价', '数量', '总金额']]);
   const css = readFileSync('styles.css', 'utf8');
-  expect(css).toMatch(/\.charges-grid \.line-amounts\{[^}]*grid-template-columns:minmax\(0,1\.05fr\) minmax\(0,\.8fr\) minmax\(0,1fr\) minmax\(0,1\.1fr\)/);
+  expect(css).toMatch(/\.charges-grid \.line-category-currency\{[^}]*grid-template-columns:minmax\(0,1fr\) 104px/);
+  expect(css).toMatch(/\.charges-grid \.line-amounts\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   expect(css).toMatch(/\.charges-grid \.line-row \.mobile-label input,\.charges-grid \.line-row \.mobile-label select\{margin-top:6px\}/);
-  expect(css).toMatch(/\.charges-grid \.line-amounts select,\.charges-grid \.line-amounts input\{height:42px\}/);
+  expect(css).toMatch(/\.charges-grid \.line-amounts input\{height:42px\}/);
   expect(wrapper.findAll('.line-amounts input[readonly]')).toHaveLength(2);
   wrapper.unmount();
 });
@@ -108,10 +108,10 @@ it('汇率位于预计利润下方，以 CAD→USD 输入并用于报价和存�
   const cost = wrapper.findAll('.charges-grid .line-panel')[0];
   await cost.find('select').setValue('CAD');
   await cost.findAll('input')[0].setValue('成本');
-  await cost.findAll('input')[2].setValue('100');
+  await cost.findAll('input')[1].setValue('100');
   const price = wrapper.findAll('.charges-grid .line-panel')[1];
   await price.findAll('input')[0].setValue('售价');
-  await price.findAll('input')[2].setValue('200');
+  await price.findAll('input')[1].setValue('200');
   expect(wrapper.find('.summary-card').text()).toContain('成本总额US$72.46');
   await wrapper.find('.rate-card input[type="number"]').setValue('0.725');
   await wrapper.find('.rate-card input[type="number"]').trigger('blur');
@@ -167,11 +167,11 @@ it('报价的币种决定整份报价币种并同步所有售价行', async () =
   const costPanel = wrapper.findAll('.charges-grid .line-panel')[0];
   await costPanel.find('select').setValue('USD');
   await costPanel.findAll('input')[0].setValue('运费');
-  await costPanel.findAll('input')[2].setValue('100');
+  await costPanel.findAll('input')[1].setValue('100');
   await pricePanel.findAll('input')[0].setValue('运费');
-  await pricePanel.findAll('input')[2].setValue('200');
+  await pricePanel.findAll('input')[1].setValue('200');
   await pricePanel.findAll('input')[4].setValue('操作费');
-  await pricePanel.findAll('input')[6].setValue('20');
+  await pricePanel.findAll('input')[5].setValue('20');
   expect(wrapper.find('.summary-card').text()).toContain('售价总额$220.00成本总额$138.00预计利润$82.00');
   await wrapper.find('.form-actions .primary').trigger('click');
   await flushPromises();
@@ -224,13 +224,13 @@ it('网页可新建报价、查看内部存档、标记成交并下载 PDF', asy
   await wrapper.find('.destination-field input').setValue('LAX');
   const lines = wrapper.findAll('.charges-grid input');
   await lines[0].setValue('运费');
-  await lines[2].setValue('138');
+  await lines[1].setValue('138');
   await lines[4].setValue('运费');
-  await lines[6].setValue('200');
-  await lines[1].setValue('2');
+  await lines[5].setValue('200');
+  await lines[2].setValue('2');
   expect((lines[3].element as HTMLInputElement).value).toBe('276.00');
   expect(wrapper.find('.summary-card').text()).toContain('成本总额US$276.00');
-  await lines[1].setValue('1');
+  await lines[2].setValue('1');
   await wrapper.find('.form-actions .primary').trigger('click');
   await flushPromises();
   expect(quotes[0].costs[0].quantity).toBe(1);
@@ -246,6 +246,7 @@ it('网页可新建报价、查看内部存档、标记成交并下载 PDF', asy
   expect(wrapper.find('.document-grid').text()).not.toContain('有效期');
   expect(wrapper.findAll('.document-charges > .detail-block').map(block => block.find('h3').text())).toEqual(['成本明细', '报价明细']);
   expect(wrapper.find('.detail-table').findAll('th').map(cell => cell.text())).toEqual(['费用类目', '币种', '数量', '单价', '总金额']);
+  expect(readFileSync('web/styles.css', 'utf8')).toMatch(/\.document-charges \.detail-table th, \.document-charges \.detail-table td \{[^}]*text-align: center/);
   expect(wrapper.find('.document-route').text()).toBe('YVR→LAX');
   expect(wrapper.find('.document-totals .margin-highlight').text()).toContain('利润率');
   expect(wrapper.find('.document-totals .total-highlight').text()).toContain('预计利润');
@@ -371,9 +372,9 @@ it('新建报价提示已有代理，并将不同大小写的输入保存为同�
   await wrapper.find('.destination-field input').setValue('LAX');
   const lines = wrapper.findAll('.charges-grid input');
   await lines[0].setValue('运费');
-  await lines[2].setValue('100');
+  await lines[1].setValue('100');
   await lines[4].setValue('运费');
-  await lines[6].setValue('200');
+  await lines[5].setValue('200');
   await wrapper.find('.form-actions .primary').trigger('click');
   await flushPromises();
   expect(submittedName).toBe('STAR');
